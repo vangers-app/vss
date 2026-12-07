@@ -1,6 +1,8 @@
 #include "../global.h"
 
 #include "general.h"
+#include "../common.h"
+#include "../terra/vmap.h"
 #include <renderer/visualbackend/VisualBackendContext.h>
 
 int set_3D_adjust(int mode,int xx,int yy,int zz,int D);
@@ -398,6 +400,7 @@ void Object::destroy_weapon_instances()
 }
 
 #ifdef _ROAD_
+extern double scale_general;
 void Object::SyncExternalModel(void)
 {
 	if(model_instance_handle.handle != 0 && renderer::visualbackend::VisualBackendContext::has_renderer()){
@@ -407,11 +410,17 @@ void Object::SyncExternalModel(void)
 		Quaternion rotation = Quaternion::multiply(Quaternion(rot),Quaternion(0,0,0,1));
 		int external_ground_z = set_3D_adjust(SET_3D_CHOOSE_LEVEL,R_curr.x,R_curr.y,R_curr.z - zmax_real,radius*2/3);
 		int external_air_z = R_curr.z - external_ground_z - zmax_real;
-		float external_z = external_ground_z*0.5f + zmax_real + (external_air_z > 0 ? external_air_z*0.5f : 0.0f);
+		// The 3D renderer applies the perspective itself, so the model scale keeps only the altitude part of scale_real.
+		double external_z1 = focus_flt - (R_curr.z >> 1);
+		double external_scale = MIN(1.0,(external_z1 > 0 ? focus_flt/external_z1 : 1)*scale_general*scale_size);
+		float external_z = external_ground_z*0.5f + round(zmax*external_scale) + (external_air_z > 0 ? external_air_z*0.5f : 0.0f);
+		// The map wraps and the 3D renderer does not, so the model goes to the side of the map seam where the view is.
+		float external_x = ViewX + getDistX(R_curr.x,ViewX);
+		float external_y = ViewY + getDistY(R_curr.y,ViewY);
 		renderer::visualbackend::VisualBackendContext::backend()->model_instance_set_transform(model_instance_handle,{
 			.position = {
-				.x = (float)R_curr.x,
-				.y = (float)R_curr.y,
+				.x = external_x,
+				.y = external_y,
 				.z = external_z,
 			},
 			.rotation = {
@@ -420,20 +429,20 @@ void Object::SyncExternalModel(void)
 				.z = (float)rotation.z,
 				.w = (float)rotation.w,
 			},
-			.scale = (float)scale_real,
+			.scale = (float)external_scale,
 		});
 		if(wheel_handles){
 			for(int i = 0;i < n_wheels;i++)
 				if(wheel_handles[i].handle != 0){
 					renderer::visualbackend::VisualBackendContext::backend()->model_instance_set_visible(wheel_handles[i],external_model_visible);
 					DBM wheel_rot = A_l2g*(wheels[i].steer ? DBM(rudder,Z_AXIS) : DBM())*DBM(1,-1,1,DIAGONAL);
-					DBV world = R_curr + DBV(rot*Vector(round(wheels[i].model.x_off*scale_real),round(-wheels[i].model.y_off*scale_real),round(wheels[i].model.z_off*scale_real)));
+					DBV world = R_curr + DBV(rot*Vector(round(wheels[i].model.x_off*external_scale),round(-wheels[i].model.y_off*external_scale),round(wheels[i].model.z_off*external_scale)));
 					Quaternion wheel_rotation = Quaternion::multiply(Quaternion(wheel_rot),Quaternion(0,0,0,1));
 					renderer::visualbackend::VisualBackendContext::backend()->model_instance_set_transform(wheel_handles[i],{
 						.position = {
-							.x = (float)world.x,
-							.y = (float)world.y,
-							.z = (float)(world.z - R_curr.z) + external_z + (float)(wheels[i].radius*scale_real*0.3),
+							.x = (float)(world.x - R_curr.x) + external_x,
+							.y = (float)(world.y - R_curr.y) + external_y,
+							.z = (float)(world.z - R_curr.z) + external_z + (float)(wheels[i].radius*external_scale*0.3),
 						},
 						.rotation = {
 							.x = (float)wheel_rotation.x,
@@ -441,7 +450,7 @@ void Object::SyncExternalModel(void)
 							.z = (float)wheel_rotation.z,
 							.w = (float)wheel_rotation.w,
 						},
-						.scale = (float)scale_real,
+						.scale = (float)external_scale,
 					});
 				}
 		}
@@ -455,12 +464,12 @@ void Object::SyncExternalModel(void)
 					A_c2p*Vector(data_in_slots[i]->model->x_off,data_in_slots[i]->model->y_off,data_in_slots[i]->model->z_off) :
 					Vector(data_in_slots[i]->model->x_off,data_in_slots[i]->model->y_off,data_in_slots[i]->model->z_off)*scl;
 				Vector local = R_slots[i] - off;
-				DBV world = R_curr + DBV(rot*Vector(round(local.x*scale_real),round(local.y*scale_real),round(local.z*scale_real)));
+				DBV world = R_curr + DBV(rot*Vector(round(local.x*external_scale),round(local.y*external_scale),round(local.z*external_scale)));
 				Quaternion weapon_rotation = Quaternion::multiply(Quaternion(A_l2g*slot_rot*DBM(1,-1,1,DIAGONAL)),Quaternion(0,0,0,1));
 				renderer::visualbackend::VisualBackendContext::backend()->model_instance_set_transform(weapon_handles[i],{
 					.position = {
-						.x = (float)world.x,
-						.y = (float)world.y,
+						.x = (float)(world.x - R_curr.x) + external_x,
+						.y = (float)(world.y - R_curr.y) + external_y,
 						.z = (float)(world.z - R_curr.z) + external_z,
 					},
 					.rotation = {
@@ -469,7 +478,7 @@ void Object::SyncExternalModel(void)
 						.z = (float)weapon_rotation.z,
 						.w = (float)weapon_rotation.w,
 					},
-					.scale = (float)(scale_real*scl),
+					.scale = (float)(external_scale*scl),
 				});
 			}
 	}

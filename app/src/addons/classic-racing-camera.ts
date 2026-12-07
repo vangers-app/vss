@@ -2,36 +2,31 @@ import vss, {
     SDLScanCode,
     VssCameraQuant,
     VssCameraQuantResult,
-    VssMechosTractionQuant,
 } from "./vss";
+import { chaseCameraStep, ChaseCameraState } from "./chase-camera-model";
 
-(window as any).cameraSlopeAngle = -682;
-(window as any).cameraZoom = 700;
-(window as any).targetLookAhead = -100;
-const turnInertia = 5;
-const positionInertia = 4;
+(window as any).chaseCameraTilt = 48;
+(window as any).chaseCameraDistance = 700;
+(window as any).chaseCameraScreenOffset = 0.64;
+(window as any).chaseCameraHeadingTau = 0.21;
+(window as any).chaseCameraSwingTau = 0.68;
+const nativeMaxTilt = 30;
+// The 3D renderer draws heights at this scale (vange-rs/res/ffi/geometry.ron) and puts the focus at this altitude.
+const heightScale3d = 0.5;
+const focusAltitude3d = 64;
 
 let enabled = false;
 let bracketWasPressed = false;
-let targetTurnAngle = 0;
-let appliedTurnAngle = 0;
-let hasUnitAngle = false;
-let appliedViewX = 0;
-let appliedViewY = 0;
-let hasViewPosition = false;
+let state: ChaseCameraState | null = null;
+let updatedAt = 0;
+let used3d = false;
 
 export function init() {
     enabled = false;
     bracketWasPressed = false;
-    targetTurnAngle = 0;
-    appliedTurnAngle = 0;
-    hasUnitAngle = false;
-    appliedViewX = 0;
-    appliedViewY = 0;
-    hasViewPosition = false;
+    state = null;
 
     vss.addQuantListener("tick", tickQuant);
-    vss.addQuantListener("mechos_traction", mechosTractionQuant);
     vss.addQuantListener("camera", cameraQuant);
 }
 
@@ -39,20 +34,9 @@ function tickQuant() {
     const bracketPressed = vss.isKeyPressed(SDLScanCode.SDL_SCANCODE_RIGHTBRACKET);
     if (bracketPressed && !bracketWasPressed) {
         enabled = !enabled;
-        if (enabled) {
-            appliedTurnAngle = targetCameraTurnAngle();
-            hasViewPosition = false;
-        }
+        state = null;
     }
     bracketWasPressed = bracketPressed;
-}
-
-function mechosTractionQuant(payload: VssMechosTractionQuant) {
-    targetTurnAngle = normalizeAngle(payload.unitAngle);
-    if (!hasUnitAngle) {
-        appliedTurnAngle = targetTurnAngle;
-        hasUnitAngle = true;
-    }
 }
 
 function cameraQuant(payload: VssCameraQuant): void | VssCameraQuantResult {
@@ -60,54 +44,34 @@ function cameraQuant(payload: VssCameraQuant): void | VssCameraQuantResult {
         return;
     }
 
-    const targetView = targetViewPosition(payload);
-    if (!hasUnitAngle) {
-        appliedTurnAngle = normalizeAngle(payload.turnAngle);
-    } else {
-        const turnAngle = targetCameraTurnAngle();
-        appliedTurnAngle = normalizeAngle(appliedTurnAngle + Math.round(angleDistance(turnAngle, appliedTurnAngle) / turnInertia));
+    const now = performance.now();
+    // The 2D renderer draws the mechos at its map position at any altitude.
+    const altitude = payload.use3d ? payload.unitZ * heightScale3d - focusAltitude3d : 0;
+    if (state !== null && payload.use3d !== used3d) {
+        state.altitude = altitude;
     }
-
-    if (!hasViewPosition) {
-        appliedViewX = targetView.x;
-        appliedViewY = targetView.y;
-        hasViewPosition = true;
-    } else {
-        appliedViewX += Math.round((targetView.x - appliedViewX) / positionInertia);
-        appliedViewY += Math.round((targetView.y - appliedViewY) / positionInertia);
-    }
-
-    return {
-        turnAngle: appliedTurnAngle,
-        slopeAngle: (window as any).cameraSlopeAngle,
-        viewX: appliedViewX,
-        viewY: appliedViewY,
-        z: (window as any).cameraZoom,
-    };
-}
-
-function targetCameraTurnAngle() {
-    return normalizeAngle(-targetTurnAngle - vss.math.PI_2);
-}
-
-function targetViewPosition(payload: VssCameraQuant) {
-    const unitX = payload.unitX ?? payload.viewX;
-    const unitY = payload.unitY ?? payload.viewY;
-    const angle = vss.math.angleToRadians(targetTurnAngle);
-
-    return {
-        x: Math.round(unitX - Math.cos(angle) * (window as any).targetLookAhead),
-        y: Math.round(unitY - Math.sin(angle) * (window as any).targetLookAhead),
-    };
-}
-
-function normalizeAngle(angle: number) {
-    const period = vss.math.PIx2;
-    return ((Math.round(angle) % period) + period) % period;
-}
-
-function angleDistance(target: number, current: number) {
-    const halfPeriod = vss.math.PI;
-    const period = vss.math.PIx2;
-    return ((target - current + halfPeriod) % period + period) % period - halfPeriod;
+    used3d = payload.use3d;
+    const result = chaseCameraStep(state, {
+        unitX: payload.unitX ?? payload.viewX,
+        unitY: payload.unitY ?? payload.viewY,
+        unitTurn: payload.unitTurn,
+        altitude,
+        stepX: payload.stepX,
+        stepY: payload.stepY,
+        shakeX: payload.shakeX,
+        shakeY: payload.shakeY,
+        turnKick: payload.turnKick,
+        xsize: payload.xsize,
+        ysize: payload.ysize,
+    }, {
+        tilt: (window as any).chaseCameraTilt,
+        distance: (window as any).chaseCameraDistance,
+        screenOffset: (window as any).chaseCameraScreenOffset,
+        headingTau: (window as any).chaseCameraHeadingTau,
+        swingTau: (window as any).chaseCameraSwingTau,
+        maxTilt: payload.use3d ? Infinity : nativeMaxTilt,
+    }, (now - updatedAt) / 1000);
+    updatedAt = now;
+    state = result.state;
+    return result.view;
 }

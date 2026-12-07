@@ -3500,6 +3500,7 @@ int stop_camera = 0;
 int camera_moving_log = 0;
 int camera_X_prev;
 int camera_Y_prev;
+int camera_turn_kick = 0;
 
 int camera_moving_xy_enable = 0;
 int camera_moving_z_enable = 0;
@@ -3525,6 +3526,7 @@ void camera_reset() {
 	camera_vz=0;
 	camera_t=0;
 	camera_vt=0;
+	camera_turn_kick=0;
 	camera_vi=0;
 	camera_s=0;
 	camera_vs=0;
@@ -3538,11 +3540,12 @@ void camera_reset() {
 	camera_rotate_enable = iGetOptionValue(iCAMERA_TURN);
 }
 
-void camera_quant(int X,int Y,int Turn,double V_abs) {
+void camera_quant(int X,int Y,int Z,int Turn,double V_abs) {
 	if(stop_camera)
 		return;
 
 	int t,dx,dy;
+	int shakeX = 0,shakeY = 0;
 
 	if(!camera_moving_xy_enable) {
 		ViewX = X;
@@ -3571,17 +3574,19 @@ void camera_quant(int X,int Y,int Turn,double V_abs) {
 		double k = A_vibration*exp(-alpha_vibration*time_vibration);
 		double vibration_t = oscillar_vibration*(time_vibration + phase_vibration);
 		camera_vibration_x += (k*sin(1.276*vibration_t)+.8*sin(2.878*vibration_t)+0.3*sin(23.876*vibration_t)) * XTCORE_FRAME_NORMAL;
-		ViewX += (t = round(camera_vibration_x));
-		camera_vibration_x -= t;
+		ViewX += (shakeX = round(camera_vibration_x));
+		camera_vibration_x -= shakeX;
 		camera_vibration_y += (k*sin(0.981*vibration_t)+.8*sin(2.98*vibration_t)+0.3*sin(20.82*vibration_t)) * XTCORE_FRAME_NORMAL;
-		ViewY += (t = round(camera_vibration_y));
-		camera_vibration_y -= t;
+		ViewY += (shakeY = round(camera_vibration_y));
+		camera_vibration_y -= shakeY;
 		if(time_vibration++ > max_time_vibration) {
 			time_vibration = 0;
 			phase_vibration = realRND(1367339);
 		}
 	}
 
+	int stepX = getDistX(X,camera_X_prev);
+	int stepY = getDistY(Y,camera_Y_prev);
 	camera_X_prev = X;
 	camera_Y_prev = Y;
 
@@ -3647,8 +3652,19 @@ void camera_quant(int X,int Y,int Turn,double V_abs) {
 		.prop("viewY", ViewY)
 		.prop("unitX", X)
 		.prop("unitY", Y)
+		.prop("unitZ", Z)
+		.prop("unitTurn", Turn)
+		.prop("stepX", stepX)
+		.prop("stepY", stepY)
+		.prop("shakeX", shakeX)
+		.prop("shakeY", shakeY)
+		.prop("turnKick", camera_turn_kick)
+		.prop("xsize", curGMap->xsize)
+		.prop("ysize", curGMap->ysize)
+		.prop("use3d", vMap->__use_external_renderer)
 		.prop("z", TurnSecX)
 		.send();
+	camera_turn_kick = 0;
 
 	SlopeAngle = result.getInt("slopeAngle", SlopeAngle);
 	TurnAngle = result.getInt("turnAngle", TurnAngle);
@@ -3661,7 +3677,9 @@ void camera_quant(int X,int Y,int Turn,double V_abs) {
 
 void camera_impulse(int amplitude_8)
 {
-	camera_vt += (camera_turn_impulse - (int)RND(2*camera_turn_impulse))*amplitude_8 >> 8;
+	int kick = (camera_turn_impulse - (int)RND(2*camera_turn_impulse))*amplitude_8 >> 8;
+	camera_vt += kick;
+	camera_turn_kick += kick;
 }
 void camera_quant()
 {
@@ -3725,7 +3743,7 @@ void ActionDispatcher::CameraQuant(void)
 		int Turn = Active -> psi;
 		//if(Active -> traction < 0)
 		//	Turn = rPI(Turn + PI);
-		camera_quant(Active -> R_curr.x,Active -> R_curr.y,Turn,Active -> V.vabs());
+		camera_quant(Active -> R_curr.x,Active -> R_curr.y,Active -> R_curr.z,Turn,Active -> V.vabs());
 //		fout < "camera_quant(x,y,t,v): " <= ViewX < "\t" <= ViewY < "\n";
 		}
 }

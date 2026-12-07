@@ -53,6 +53,16 @@ export interface VssCameraQuant {
     viewY: number,
     unitX?: number,
     unitY?: number,
+    unitZ: number,
+    unitTurn: number,
+    stepX: number,
+    stepY: number,
+    shakeX: number,
+    shakeY: number,
+    turnKick: number,
+    xsize: number,
+    ysize: number,
+    use3d: boolean,
     z?: number,
 }
 export interface VssCameraQuantResult {

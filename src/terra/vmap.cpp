@@ -1419,7 +1419,9 @@ void vrtMap::updownSetup(void)
 
 void vrtMap::request(int up,int down,int left, int right)
 {
-	change(up,down);
+	// SAFETY: a view near the horizon asks for more lines than the line heap holds. The callers pass lines around ViewY that are not wrapped.
+	const int side = (MAX_LINE - 4)/2;
+	change(MIN(MAX(up,ViewY - side),ViewY),MAX(MIN(down,ViewY + side),ViewY));
 }
 
 void vrtMap::quant(void)
