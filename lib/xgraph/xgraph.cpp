@@ -168,6 +168,9 @@ int XGR_Screen::init(int flags_in) {
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+	// SAFETY: SDL3 asks for an alpha channel by default (SDL2 did not). A frame without
+	// the terrain pass (pause, resize) then shows the page background through the canvas.
+	SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
 
 	const SDL_DisplayMode *displayMode = SDL_GetCurrentDisplayMode(SDL_GetPrimaryDisplay());
 	int maxWidth = displayMode ? displayMode->w : 1280;
