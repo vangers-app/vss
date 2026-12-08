@@ -642,7 +642,8 @@ void doCursorAnimation();
 
 extern XGR_Screen XGR_Obj;
 extern XGR_Mouse XGR_MouseObj;
-// Called after refit_hd_to_window() changed the hd size on a window resize
+// Called after refit_hd_to_window() changed the hd size on a window resize.
+// Set only while the main menu runs: no resize refits the hd surface otherwise.
 extern void (*XGR_HdResizeHandler)();
 
 void XGR_OutString(int x, int y, int col, void *str, int font = 0, int space = 1, int pr_flag = 1);

@@ -760,6 +760,9 @@ void MainMenuRTO::Init(int id) {
 
 	XGR_Obj.set_fullscreen(iGetOptionValue(iFULLSCREEN));
 	XGR_HdResizeHandler = [] { iSetResolution(0); };
+#ifdef EMSCRIPTEN
+	XGR_Obj.refit_hd_to_window();
+#endif
 	iSetResolution(iGetOptionValue(iSCREEN_RESOLUTION));
 	_MEM_STATISTIC_("AFTER MAIN MENU INIT -> ");
 }
@@ -809,6 +812,10 @@ void MainMenuRTO::Finit(void) {
 		aciGroundPressingEnabled = iGetOptionValue(iDESTR_MODE);
 		EngineNoise = !iGetOptionValue(iMECH_SOUND);
 		BackgroundSound = !iGetOptionValue(iBACK_SOUND);
+		// SAFETY: iSetResolution redraws the menu map that iFinitQuant frees, and
+		// the game sizes its buffers from the hd surface once, so the hd surface
+		// keeps its size until MainMenuRTO::Init refits it.
+		XGR_HdResizeHandler = nullptr;
 		iFinitQuant();
 		ClearFlag(RTO_ALL_FLAGS);
 

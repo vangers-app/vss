@@ -599,8 +599,8 @@ int xtDispatchMessage(SDL_Event *msg) {
 #ifdef EMSCRIPTEN
 		// On mobile the window is the screen, so a rotation changes the
 		// aspect the hd surface was sized for at startup.
-		if (XGR_Obj.compositor != nullptr && XGR_Obj.refit_hd_to_window() &&
-			XGR_HdResizeHandler != nullptr) {
+		if (XGR_Obj.compositor != nullptr && XGR_HdResizeHandler != nullptr &&
+			XGR_Obj.refit_hd_to_window()) {
 			XGR_HdResizeHandler();
 		}
 #endif
