@@ -1717,7 +1717,10 @@ void KeyCenter(SDL_Event *key) {
 		vss::sys().initScripts(vss::sys().getScriptsFolder().c_str());
 	} break;
 	case SDL_SCANCODE_BACKSLASH:
-		vMap->__use_external_renderer = !vMap->__use_external_renderer;
+		// SAFETY: with `-no3d` the backend is DummyVisualBackend. It draws no terrain, so the
+		// switch would only turn the software terrain off.
+		if (Use3D)
+			vMap->__use_external_renderer = !vMap->__use_external_renderer;
 		break;
 	}
 
