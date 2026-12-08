@@ -8,7 +8,7 @@ The 3D renderer draws the map much darker than the 2D renderer with the same pal
 
 - Declare the FFI color target as `Rgba8Unorm`. `Palette::format_for_target` then picks an `Rgba8Unorm` palette, so palette entries pass through unchanged and the shaders shade in gamma space, as the original 2D renderer does with its palette ramp.
 - Lighting multipliers (`c_TerrainAmbient`, fog color, water color) now act in gamma space. Keep their values; tune them in a follow-up only when the shadows or water look wrong after the fix.
-- With the gamma fixed, the unbaked terrain lighting (brightest gradient entry × diffuse) draws flat ground about twice as bright as the 2D renderer, which lands flat ground mid-gradient (measured 2D ~34 vs 3D ~70 in 8-bit gray on the same spot). Keep the unbaked model and halve its output with a constant `c_UnbakedExposure = 0.5` in `res/shader/terrain/color.inc.wgsl`, so flat ground matches 2D on average. Slopes and shadows still follow the unbaked model, not the 2D ramp.
+- Upstream `vange-rs` master (commit `0aa4b64`, linear RGB terrain lighting) encodes terrain output to sRGB itself when the target is Unorm (`encode_output`), so no shader change is needed on our side.
 
 ## Capabilities
 

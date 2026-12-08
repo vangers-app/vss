@@ -11,7 +11,7 @@ When the game runs in the web build (WebGL default framebuffer), the 3D renderer
 
 #### Scenario: Flat lit terrain in both renderers
 - **WHEN** the same map position is viewed on flat, unshadowed terrain in 2D and then in 3D with the same palette
-- **THEN** the mean screen RGB of that terrain in 3D is within 20% of the 2D value and has the same hue (the 3D value is the brightest gradient entry scaled by the unbaked exposure, not the exact 2D ramp entry)
+- **THEN** the mean screen RGB of that terrain in 3D is within 20% of the 2D value and has the same hue (upstream fits a two-tone material to the palette ramp, so the value is not the exact 2D ramp entry)
 
 #### Scenario: No global darkening
 - **WHEN** a palette entry with channel value 128 is drawn by the 3D renderer at full light
