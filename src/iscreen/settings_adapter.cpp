@@ -17,6 +17,18 @@
 #include <string_view>
 #include <utility>
 
+#ifdef __EMSCRIPTEN__
+#	include <emscripten.h>
+
+// The Emscripten file system is in memory: app/src/main.tsx restores
+// settings.toml from this localStorage copy at the next start.
+// clang-format off
+EM_JS(void, vss_persist_settings_file, (const char* path), {
+  localStorage.setItem("settings.toml", FS.readFile(UTF8ToString(path), { encoding: "utf8" }));
+});
+// clang-format on
+#endif
+
 namespace vangers::settings {
 namespace {
 
@@ -201,6 +213,10 @@ bool save_settings() {
 	const bool saved = settings_manager().save(&diagnostic);
 	if (!saved)
 		report_settings_diagnostic(diagnostic);
+#ifdef __EMSCRIPTEN__
+	else
+		vss_persist_settings_file(settings_manager().paths().settings_file.c_str());
+#endif
 	return saved;
 }
 
