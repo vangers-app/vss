@@ -60,6 +60,7 @@ class BrowserMobileApi implements Api {
     private joyCurrentAngle = 0;
     private joyCurrentDistance = 0;
     private joyIsReverse = false;
+    private keyRepeats = new Map<number, number>();
     private storageUpdates: string[] = [];
     private frames: Uint8Array[] = [];
     private rendererSize: Size = { width: 0, height: 0 };
@@ -144,9 +145,15 @@ class BrowserMobileApi implements Api {
 
     onKeyDown(keyCode: number, repeat: boolean): void {
         this.dispatchKey("keydown", keyCode, repeat);
+        if (repeat && !this.keyRepeats.has(keyCode)) {
+            this.keyRepeats.set(keyCode,
+                window.setInterval(() => this.dispatchKey("keydown", keyCode, true), 100));
+        }
     }
 
     onKeyUp(keyCode: number): void {
+        window.clearInterval(this.keyRepeats.get(keyCode));
+        this.keyRepeats.delete(keyCode);
         this.dispatchKey("keyup", keyCode, false);
     }
 
