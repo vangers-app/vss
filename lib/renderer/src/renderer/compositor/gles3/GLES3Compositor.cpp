@@ -1,16 +1,16 @@
 #include "GLES3Compositor.h"
-#include "GLES3Texture.h"
-#include "Shader.h"
-#include "QuadVertexArray.h"
 #include "../CompositorException.h"
+#include "GLES3Texture.h"
+#include "QuadVertexArray.h"
+#include "Shader.h"
 
-#include <glad/glad.h>
 #include <cstring>
+#include <glad/glad.h>
 
 using namespace renderer::compositor;
 using namespace renderer::compositor::gles3;
 
-const char* vs_code = R"(#version 300 es
+const char *vs_code = R"(#version 300 es
 	precision mediump float;
 
     uniform vec4 vert_transform;
@@ -27,7 +27,7 @@ const char* vs_code = R"(#version 300 es
 	}
 )";
 
-const char* fs_code = R"(#version 300 es
+const char *fs_code = R"(#version 300 es
 	precision mediump float;
 
 	uniform vec4 color;
@@ -41,9 +41,8 @@ const char* fs_code = R"(#version 300 es
 	}
 )";
 
-
-const char * get_debug_type_str(GLenum type){
-	switch(type){
+const char *get_debug_type_str(GLenum type) {
+	switch (type) {
 	case GL_DEBUG_TYPE_ERROR:
 		return "ERROR";
 	case GL_DEBUG_TYPE_DEPRECATED_BEHAVIOR:
@@ -67,8 +66,8 @@ const char * get_debug_type_str(GLenum type){
 	}
 }
 
-const char* get_debug_severity_str(GLenum severity){
-	switch(severity){
+const char *get_debug_severity_str(GLenum severity) {
+	switch (severity) {
 	case GL_DEBUG_SEVERITY_HIGH:
 		return "HIGH";
 	case GL_DEBUG_SEVERITY_LOW:
@@ -82,8 +81,8 @@ const char* get_debug_severity_str(GLenum severity){
 	}
 }
 
-const char* get_debug_source_str(GLenum source){
-	switch(source){
+const char *get_debug_source_str(GLenum source) {
+	switch (source) {
 	case GL_DEBUG_SOURCE_API:
 		return "API";
 	case GL_DEBUG_SOURCE_APPLICATION:
@@ -102,22 +101,20 @@ const char* get_debug_source_str(GLenum source){
 }
 
 #ifndef _WIN32
-void DebugCallbackARB(GLenum source,
-                      GLenum type,
-                      GLuint id,
-                      GLenum severity,
-                      GLsizei length,
-                      const GLchar* message,
-                      const GLvoid* userParam) {
-	if(userParam != nullptr ||
-	   type == GL_DEBUG_TYPE_ERROR)
-	{
-		std::cout << "GL Debug Message:"
-		          << std::endl
-		          << "\tseverity=" << get_debug_severity_str(severity)
-		          << ", type=" << get_debug_type_str(type)
-		          << ", source=" << get_debug_source_str(source)
-		          << std::endl;
+void DebugCallbackARB(
+	GLenum source,
+	GLenum type,
+	GLuint id,
+	GLenum severity,
+	GLsizei length,
+	const GLchar *message,
+	const GLvoid *userParam
+) {
+	if (userParam != nullptr || type == GL_DEBUG_TYPE_ERROR) {
+		std::cout << "GL Debug Message:" << std::endl
+				  << "\tseverity=" << get_debug_severity_str(severity)
+				  << ", type=" << get_debug_type_str(type)
+				  << ", source=" << get_debug_source_str(source) << std::endl;
 
 		std::cout << "\tmessage=" << std::string(message).substr(0, length) << std::endl;
 	}
@@ -125,30 +122,21 @@ void DebugCallbackARB(GLenum source,
 #endif
 
 GLES3Compositor::GLES3Compositor(int32_t width, int32_t height, GLADloadproc loadproc)
-	: _width(width)
-    , _height(height)
-    , _viewport {0, 0, width, height}
-	, _offsetX(0)
-	, _offsetY(0)
-	, _scaleX(1)
-	, _scaleY(1)
-	, _texture_storage()
-	, _texture_shader(std::make_unique<Shader>())
-	, _vertex_array(std::make_unique<QuadVertexArray>())
-	, _previous_vao(0)
-{
+	: _width(width), _height(height), _viewport{0, 0, width, height}, _offsetX(0), _offsetY(0),
+	  _scaleX(1), _scaleY(1), _texture_storage(), _texture_shader(std::make_unique<Shader>()),
+	  _vertex_array(std::make_unique<QuadVertexArray>()), _previous_vao(0) {
 	gladLoadGLES2Loader(loadproc);
 
 #ifndef _WIN32
-//	 pass here any value to catch only every debug message
-	if(glDebugMessageCallback != nullptr){
+	//	 pass here any value to catch only every debug message
+	if (glDebugMessageCallback != nullptr) {
 		glEnable(GL_DEBUG_OUTPUT);
 		glDebugMessageCallback(&DebugCallbackARB, nullptr);
 	}
 #endif
 
-	const GLubyte * glVersion = glGetString(GL_VERSION);
-	std::cout << "glVersion: " << glVersion <<std::endl;
+	const GLubyte *glVersion = glGetString(GL_VERSION);
+	std::cout << "glVersion: " << glVersion << std::endl;
 	_texture_shader->initialize(vs_code, fs_code);
 	_texture_shader->use();
 	_texture_shader->set_uniform("tex", 0);
@@ -156,19 +144,21 @@ GLES3Compositor::GLES3Compositor(int32_t width, int32_t height, GLADloadproc loa
 	_vertex_array->initialize();
 }
 
-GLES3Compositor::~GLES3Compositor()
-{
+GLES3Compositor::~GLES3Compositor() {}
 
+Texture GLES3Compositor::texture_create(
+	int32_t width,
+	int32_t height,
+	TextureType texture_type,
+	BlendMode blend_mode
+) {
+	return _texture_storage.create(
+		std::make_unique<GLES3Texture>(width, height, texture_type, blend_mode, nullptr)
+	);
 }
 
-Texture GLES3Compositor::texture_create(int32_t width, int32_t height, TextureType texture_type, BlendMode blend_mode)
-{
-	return _texture_storage.create(std::make_unique<GLES3Texture>(width, height, texture_type, blend_mode, nullptr));
-}
-
-void GLES3Compositor::texture_set_data(Texture texture, uint8_t* data)
-{
-	auto& t = _texture_storage.getOrThrow(texture);
+void GLES3Compositor::texture_set_data(Texture texture, uint8_t *data) {
+	auto &t = _texture_storage.getOrThrow(texture);
 
 	glBindTexture(GL_TEXTURE_2D, t->name());
 	// reset unpack options
@@ -176,21 +166,32 @@ void GLES3Compositor::texture_set_data(Texture texture, uint8_t* data)
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
 	glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
 	glPixelStorei(GL_UNPACK_IMAGE_HEIGHT, 0);
-	glTexSubImage2D(GL_TEXTURE_2D,
-					0, 0, 0, t->width(), t->height(),
-					// TODO:
-					GL_RGBA, GL_UNSIGNED_BYTE, data);
+	glTexSubImage2D(
+		GL_TEXTURE_2D,
+		0,
+		0,
+		0,
+		t->width(),
+		t->height(),
+		// TODO:
+		GL_RGBA,
+		GL_UNSIGNED_BYTE,
+		data
+	);
 }
 
-void GLES3Compositor::texture_render(Texture texture, const renderer::Rect& src_rect, const renderer::Rect& dst_rect)
-{
-	auto& t = _texture_storage.getOrThrow(texture);
+void GLES3Compositor::texture_render(
+	Texture texture,
+	const renderer::Rect &src_rect,
+	const renderer::Rect &dst_rect
+) {
+	auto &t = _texture_storage.getOrThrow(texture);
 
 	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, t->name());
 
 	GLuint gl_error = glGetError();
-	if(gl_error != 0){
+	if (gl_error != 0) {
 		std::cout << "glBindTexture error: " << gl_error << std::endl;
 	}
 
@@ -201,7 +202,7 @@ void GLES3Compositor::texture_render(Texture texture, const renderer::Rect& src_
 	float uv_translate_y = 0;
 	float uv_scale_x = 1;
 	float uv_scale_y = 1;
-	if(src_rect.width != 0 && src_rect.height != 0){
+	if (src_rect.width != 0 && src_rect.height != 0) {
 		uv_translate_x = (float)src_rect.x / (float)t->width();
 		uv_translate_y = (float)src_rect.y / (float)t->height();
 		uv_scale_x = (float)(src_rect.x + src_rect.width) / (float)t->width();
@@ -209,10 +210,10 @@ void GLES3Compositor::texture_render(Texture texture, const renderer::Rect& src_
 	}
 
 	float uv_transform[4] = {
-	    uv_translate_x,
-	    uv_translate_y,
-	    uv_scale_x,
-	    uv_scale_y,
+		uv_translate_x,
+		uv_translate_y,
+		uv_scale_x,
+		uv_scale_y,
 	};
 
 	float vert_image_scale_x = _scaleX;
@@ -221,7 +222,7 @@ void GLES3Compositor::texture_render(Texture texture, const renderer::Rect& src_
 	float vert_translate_x = 0;
 	float vert_translate_y = 0;
 
-	if(dst_rect.width != 0 && dst_rect.height != 0){
+	if (dst_rect.width != 0 && dst_rect.height != 0) {
 		vert_image_scale_x = dst_rect.width / (float)_width * _scaleX;
 		vert_image_scale_y = dst_rect.height / (float)_height * _scaleY;
 
@@ -229,20 +230,16 @@ void GLES3Compositor::texture_render(Texture texture, const renderer::Rect& src_
 		vert_translate_y = 1.0f - vert_image_scale_y - 2.0f * dst_rect.y / (float)_height * _scaleY;
 	}
 
-	float vert_transform[4] = {
-	    vert_translate_x + _offsetX,
-	    vert_translate_y + _offsetY,
-	    vert_image_scale_x,
-	    vert_image_scale_y
-	};
+	float vert_transform[4] = {vert_translate_x + _offsetX,
+		vert_translate_y + _offsetY,
+		vert_image_scale_x,
+		vert_image_scale_y};
 
 	Color tcolor = t->color();
-	float color[4] = {
-	    (float)tcolor.r / 255.0f,
-	    (float)tcolor.g / 255.0f,
-	    (float)tcolor.b / 255.0f,
-	    (float)tcolor.a / 255.0f
-	};
+	float color[4] = {(float)tcolor.r / 255.0f,
+		(float)tcolor.g / 255.0f,
+		(float)tcolor.b / 255.0f,
+		(float)tcolor.a / 255.0f};
 
 	_texture_shader->set_uniform("vert_transform", vert_transform);
 	_texture_shader->set_uniform("uv_transform", uv_transform);
@@ -254,45 +251,47 @@ void GLES3Compositor::texture_render(Texture texture, const renderer::Rect& src_
 	_vertex_array->unbind();
 }
 
-void GLES3Compositor::texture_destroy(Texture texture)
-{
-	auto& t = _texture_storage.getOrThrow(texture);
+void GLES3Compositor::texture_destroy(Texture texture) {
+	auto &t = _texture_storage.getOrThrow(texture);
 	t->destroy();
 	_texture_storage.remove(texture);
 }
 
-void GLES3Compositor::texture_query(Texture texture, int32_t* width, int32_t* height, TextureType* texture_type, BlendMode* blend_mode)
-{
-	auto& t = _texture_storage.getOrThrow(texture);
+void GLES3Compositor::texture_query(
+	Texture texture,
+	int32_t *width,
+	int32_t *height,
+	TextureType *texture_type,
+	BlendMode *blend_mode
+) {
+	auto &t = _texture_storage.getOrThrow(texture);
 
-	if(width != nullptr){
+	if (width != nullptr) {
 		*width = t->width();
 	}
 
-	if(height != nullptr){
+	if (height != nullptr) {
 		*height = t->height();
 	}
 
-	if(texture_type != nullptr){
+	if (texture_type != nullptr) {
 		*texture_type = t->texture_type();
 	}
 
-	if(blend_mode != nullptr){
+	if (blend_mode != nullptr) {
 		*blend_mode = t->blend_mode();
 	}
 }
 
-void GLES3Compositor::texture_set_color(Texture texture, const renderer::Color& color)
-{
-	auto& t = _texture_storage.getOrThrow(texture);
+void GLES3Compositor::texture_set_color(Texture texture, const renderer::Color &color) {
+	auto &t = _texture_storage.getOrThrow(texture);
 	t->set_color(color);
 }
 
-const char* guiDebugGroup = "GLES3Compositor render";
+const char *guiDebugGroup = "GLES3Compositor render";
 
-void GLES3Compositor::render_begin(bool clearColorBuffer)
-{
-	if(glPushDebugGroup != nullptr){
+void GLES3Compositor::render_begin(bool clearColorBuffer) {
+	if (glPushDebugGroup != nullptr) {
 		glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0, std::strlen(guiDebugGroup), guiDebugGroup);
 	}
 
@@ -315,22 +314,17 @@ void GLES3Compositor::render_begin(bool clearColorBuffer)
 	glBindSampler(0, 0);
 }
 
-void GLES3Compositor::render_present()
-{
+void GLES3Compositor::render_present() {
 	glBindVertexArray(_previous_vao);
-	if(glPopDebugGroup != nullptr){
+	if (glPopDebugGroup != nullptr) {
 		glPopDebugGroup();
 	}
 }
 
-void GLES3Compositor::initialize()
-{
+void GLES3Compositor::initialize() {}
 
-}
-
-void GLES3Compositor::dispose()
-{
-	for(auto& [rid, t]: _texture_storage){
+void GLES3Compositor::dispose() {
+	for (auto &[rid, t] : _texture_storage) {
 		texture_destroy(rid);
 	}
 
@@ -338,54 +332,46 @@ void GLES3Compositor::dispose()
 	// TODO: VAO
 }
 
-void GLES3Compositor::query_output_size(int32_t* width, int32_t* height)
-{
-	if(width != nullptr){
+void GLES3Compositor::query_output_size(int32_t *width, int32_t *height) {
+	if (width != nullptr) {
 		*width = _width;
 	}
 
-	if(height != nullptr){
+	if (height != nullptr) {
 		*height = _height;
 	}
 }
 
-void GLES3Compositor::set_resolution(int32_t width, int32_t height)
-{
+void GLES3Compositor::set_resolution(int32_t width, int32_t height) {
 	_width = width;
 	_height = height;
 }
 
-void GLES3Compositor::set_viewport(const renderer::Rect &viewport)
-{
+void GLES3Compositor::set_viewport(const renderer::Rect &viewport) {
 	_viewport = viewport;
 }
 
-void GLES3Compositor::get_offset(float &x, float &y)
-{
+void GLES3Compositor::get_offset(float &x, float &y) {
 	x = _offsetX;
 	y = _offsetY;
 }
 
-void GLES3Compositor::get_scale(float &x, float &y)
-{
+void GLES3Compositor::get_scale(float &x, float &y) {
 	x = _scaleX;
 	y = _scaleY;
 }
 
-void GLES3Compositor::set_offset(float x, float y)
-{
+void GLES3Compositor::set_offset(float x, float y) {
 	_offsetX = x;
 	_offsetY = y;
 }
 
-void GLES3Compositor::set_scale(float x, float y)
-{
+void GLES3Compositor::set_scale(float x, float y) {
 	_scaleX = x;
 	_scaleY = y;
 }
 
-void GLES3Compositor::read_pixels(uint8_t*)
-{
+void GLES3Compositor::read_pixels(uint8_t *) {
 	// TODO:
 	throw CompositorException("GLES3Compositor::read_pixels is not implemented");
 }

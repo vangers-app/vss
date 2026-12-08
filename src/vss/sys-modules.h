@@ -10,9 +10,9 @@
 #include <string>
 #include <unordered_map>
 
-void setScriptsFolder(duk_context* ctx, const char* folder);
-const std::unordered_map<std::string, std::string>& getScriptToPathMapping();
+void setScriptsFolder(duk_context *ctx, const char *folder);
+const std::unordered_map<std::string, std::string> &getScriptToPathMapping();
 
-void initModules(duk_context* ctx);
+void initModules(duk_context *ctx);
 
-#endif  // VANGERS_SYS_MODULES_H
+#endif // VANGERS_SYS_MODULES_H

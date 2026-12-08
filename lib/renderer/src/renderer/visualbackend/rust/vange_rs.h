@@ -31,32 +31,32 @@ struct rv_quaternion {
 struct rv_transform {
 	rv_vector3 position;
 #ifdef RV_API_3
-    float scale;
+	float scale;
 #endif
 	rv_quaternion rotation;
 };
 
-typedef void* (*rv_gl_functor)(const char*) ;
+typedef void *(*rv_gl_functor)(const char *);
 
 struct rv_init_descriptor {
 	uint32_t width;
 	uint32_t height;
 #ifdef RV_API_3
-	const char* render_config;
+	const char *render_config;
 #endif
 	rv_gl_functor gl_functor;
 };
 
 struct rv_map_description {
-	int32_t width; // H_SIZE
+	int32_t width;	// H_SIZE
 	int32_t height; // V_SIZE
 
 	// data layout: first `width` bytes are height, the rest `width` bytes are meta data
-	uint8_t** lineT;
+	uint8_t **lineT;
 
 	// Material offsets in the palette
-	uint8_t* material_begin_offsets;
-	uint8_t* material_end_offsets;
+	uint8_t *material_begin_offsets;
+	uint8_t *material_end_offsets;
 
 	// 8 for world, 16 for escave
 	int32_t material_count;
@@ -70,55 +70,57 @@ struct rv_rect {
 	int32_t height;
 };
 
-typedef void* rv_context;
-
-
+typedef void *rv_context;
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 #ifdef RV_API_3
-	int32_t rv_api_version();
+int32_t rv_api_version();
 #endif
 
-	rv_context rv_init(rv_init_descriptor desc);
+rv_context rv_init(rv_init_descriptor desc);
 
-	void rv_exit(rv_context context);
+void rv_exit(rv_context context);
 
-	void rv_camera_init(rv_context context, rv_camera_description desc);
-	// TODO:
-	//void vange_rs_camera_destroy();
+void rv_camera_init(rv_context context, rv_camera_description desc);
+// TODO:
+// void vange_rs_camera_destroy();
 
-	void rv_camera_set_transform(rv_context context, rv_transform transform);
+void rv_camera_set_transform(rv_context context, rv_transform transform);
 
-	void rv_map_init(rv_context context, rv_map_description map_description);
+void rv_map_init(rv_context context, rv_map_description map_description);
 
-	void rv_map_exit(rv_context context);
+void rv_map_exit(rv_context context);
 
-	void rv_map_update_data(rv_context context, rv_rect region);
+void rv_map_update_data(rv_context context, rv_rect region);
 
-	void rv_map_update_palette(rv_context context, int32_t first_entry, int32_t entry_count, uint8_t* palette);
+void rv_map_update_palette(
+	rv_context context,
+	int32_t first_entry,
+	int32_t entry_count,
+	uint8_t *palette
+);
 
-	void rv_resize(rv_context context, uint32_t width, uint32_t height);
+void rv_resize(rv_context context, uint32_t width, uint32_t height);
 
-	// TODO: replace void* with a typed Vangers model pointer
-	uint64_t rv_model_create(rv_context context, const char* name, void* model);
+// TODO: replace void* with a typed Vangers model pointer
+uint64_t rv_model_create(rv_context context, const char *name, void *model);
 
-	void rv_model_destroy(rv_context context, uint64_t handle);
+void rv_model_destroy(rv_context context, uint64_t handle);
 
-	uint64_t rv_model_instance_create(rv_context context, uint64_t model_handle, uint8_t color_id);
+uint64_t rv_model_instance_create(rv_context context, uint64_t model_handle, uint8_t color_id);
 
-	void rv_model_instance_destroy(rv_context context, uint64_t handle);
+void rv_model_instance_destroy(rv_context context, uint64_t handle);
 
-	void rv_model_instance_set_transform(rv_context context, uint64_t handle, rv_transform transform);
+void rv_model_instance_set_transform(rv_context context, uint64_t handle, rv_transform transform);
 
-	void rv_model_instance_set_visible(rv_context context, uint64_t handle, bool visible);
-	
-	void rv_render(rv_context context, rv_rect viewport);
+void rv_model_instance_set_visible(rv_context context, uint64_t handle, bool visible);
+
+void rv_render(rv_context context, rv_rect viewport);
 
 #ifdef __cplusplus
 }
 #endif
-
 
 #endif // VANGE_RS_H

@@ -5,49 +5,45 @@
 #ifndef VANGERS_RENDERINGCONTEXT_H
 #define VANGERS_RENDERINGCONTEXT_H
 
-#include <memory>
 #include <cassert>
+#include <memory>
 
 #include "AbstractVisualBackend.h"
 
-
 namespace renderer::visualbackend {
-    class VisualBackendContext {
-	public:
-		static void create(std::unique_ptr<AbstractVisualBackend>&& renderer) {
-			_instance = std::make_unique<VisualBackendContext>(std::move(renderer));
-		}
+class VisualBackendContext {
+  public:
+	static void create(std::unique_ptr<AbstractVisualBackend> &&renderer) {
+		_instance = std::make_unique<VisualBackendContext>(std::move(renderer));
+	}
 
-		static bool has_renderer() {
-			return (bool)_instance;
-		}
+	static bool has_renderer() {
+		return (bool)_instance;
+	}
 
-		static void reset(){
-			_instance.reset();
-		}
+	static void reset() {
+		_instance.reset();
+	}
 
-//		static std::unique_ptr<VisualBackendContext>& instance() {
-//			return _instance;
-//		}
+	//		static std::unique_ptr<VisualBackendContext>& instance() {
+	//			return _instance;
+	//		}
 
-		static inline std::unique_ptr<AbstractVisualBackend>& backend() {
-			assert(_instance && "VisualBackendContext instance is not created");
+	static inline std::unique_ptr<AbstractVisualBackend> &backend() {
+		assert(_instance && "VisualBackendContext instance is not created");
 
-			return _instance->_renderer;
-		}
+		return _instance->_renderer;
+	}
 
-		// TODO: private
-		explicit VisualBackendContext(std::unique_ptr<AbstractVisualBackend>&& renderer){
-			_renderer = std::move(renderer);
-		}
+	// TODO: private
+	explicit VisualBackendContext(std::unique_ptr<AbstractVisualBackend> &&renderer) {
+		_renderer = std::move(renderer);
+	}
 
-	private:
-		std::unique_ptr<AbstractVisualBackend> _renderer;
-		static std::unique_ptr<VisualBackendContext> _instance;
-	};
-}
+  private:
+	std::unique_ptr<AbstractVisualBackend> _renderer;
+	static std::unique_ptr<VisualBackendContext> _instance;
+};
+} // namespace renderer::visualbackend
 
-
-
-
-#endif //VANGERS_RENDERINGCONTEXT_H
+#endif // VANGERS_RENDERINGCONTEXT_H

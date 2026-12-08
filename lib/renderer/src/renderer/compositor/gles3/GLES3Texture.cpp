@@ -1,7 +1,7 @@
 #include "GLES3Texture.h"
 
-#include "../CompositorException.h"
 #include "../AbstractCompositor.h"
+#include "../CompositorException.h"
 
 #include <glad/glad.h>
 
@@ -9,19 +9,21 @@ using namespace renderer;
 using namespace renderer::compositor;
 using namespace renderer::compositor::gles3;
 
-GLES3Texture::GLES3Texture(int32_t width, int32_t height, TextureType texture_type, BlendMode blend_mode, uint8_t* pixels)
-	: _width(width)
-	, _height(height)
-	, _texture_type(texture_type)
-	, _blend_mode(blend_mode)
-	, _color({255, 255, 255, 255})
-{
+GLES3Texture::GLES3Texture(
+	int32_t width,
+	int32_t height,
+	TextureType texture_type,
+	BlendMode blend_mode,
+	uint8_t *pixels
+)
+	: _width(width), _height(height), _texture_type(texture_type), _blend_mode(blend_mode),
+	  _color({255, 255, 255, 255}) {
 	GLenum gl_error;
 	glGenTextures(1, &_name);
 
 	glBindTexture(GL_TEXTURE_2D, _name);
 	gl_error = glGetError();
-	if(gl_error != 0){
+	if (gl_error != 0) {
 		throw CompositorException(std::string("glBindTexture error: ") + std::to_string(gl_error));
 	}
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -40,33 +42,30 @@ GLES3Texture::GLES3Texture(int32_t width, int32_t height, TextureType texture_ty
 		type = GL_UNSIGNED_BYTE;
 		break;
 	default:
-		throw CompositorException(std::string("Unknown TextureType: ") + std::to_string((int)_texture_type));
+		throw CompositorException(
+			std::string("Unknown TextureType: ") + std::to_string((int)_texture_type)
+		);
 	}
 
-	glTexImage2D(GL_TEXTURE_2D, 0, internalformat, width, height, 0,
-				 format, type, pixels);
+	glTexImage2D(GL_TEXTURE_2D, 0, internalformat, width, height, 0, format, type, pixels);
 
 	gl_error = glGetError();
-	if(gl_error != 0){
+	if (gl_error != 0) {
 		throw CompositorException(std::string("glTexImage2D error: ") + std::to_string(gl_error));
 	}
 
 	glGenerateMipmap(GL_TEXTURE_2D);
 }
 
-void GLES3Texture::destroy()
-{
+void GLES3Texture::destroy() {
 	glDeleteTextures(1, &_name);
 	_name = 0;
 }
 
-Color GLES3Texture::color() const
-{
+Color GLES3Texture::color() const {
 	return _color;
 }
 
-void GLES3Texture::set_color(const Color& color)
-{
+void GLES3Texture::set_color(const Color &color) {
 	_color = color;
 }
-

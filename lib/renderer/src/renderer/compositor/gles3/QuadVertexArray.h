@@ -4,21 +4,20 @@
 #include <cstdint>
 
 namespace renderer::compositor::gles3 {
-	class QuadVertexArray
-	{
-	public:
-		QuadVertexArray();
-		void initialize();
-		void bind();
-		static void unbind();
+class QuadVertexArray {
+  public:
+	QuadVertexArray();
+	void initialize();
+	void bind();
+	static void unbind();
 
-		inline uint32_t VAO() const {
-			return _vao;
-		}
+	inline uint32_t VAO() const {
+		return _vao;
+	}
 
-	private:
-		uint32_t _vao;
-	};
-}
+  private:
+	uint32_t _vao;
+};
+} // namespace renderer::compositor::gles3
 
 #endif // QUADVERTEXARRAY_H
