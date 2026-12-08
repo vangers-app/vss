@@ -5,9 +5,10 @@
 #ifndef VANGERS_XBMP_H
 #define VANGERS_XBMP_H
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <renderer/compositor/AbstractCompositor.h>
 
-renderer::compositor::Texture BMP_CreateTexture(const char *file, renderer::compositor::AbstractCompositor *renderer);
+renderer::compositor::Texture
+BMP_CreateTexture(const char *file, renderer::compositor::AbstractCompositor *renderer);
 
 #endif // VANGERS_XBMP_H

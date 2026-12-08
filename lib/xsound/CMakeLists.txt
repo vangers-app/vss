@@ -20,3 +20,5 @@ ADD_LIBRARY(xsound OBJECT ${xsound_SRCS})
 if(CLUNK_EXTERNAL_TARGET)
 	add_dependencies(xsound ${CLUNK_EXTERNAL_TARGET})
 endif()
+
+TARGET_LINK_LIBRARIES(xsound PUBLIC Clunk::Clunk SDL3::SDL3)

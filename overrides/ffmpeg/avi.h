@@ -38,8 +38,22 @@ int AVIheight(void *avi);
 int AVIredraw(void *avi);
 void AVIredraw(void *avi, int state);
 
+// The WebP player loops its clips and does not scale them: a clip always counts as finished.
+inline int AVIisFinished(void *) {
+	return 1;
+}
+
 void AVIPrepareFrame(void *avi);
-void AVIDrawFrame(void *avi, int offsetX, int offsetY, int lineWidth, uint32_t* rgba, float bright = 1.0f);
+void AVIDrawFrame(
+	void *avi,
+	int offsetX,
+	int offsetY,
+	int lineWidth,
+	uint32_t *rgba,
+	float bright = 1.0f,
+	int outputWidth = 0,
+	int outputHeight = 0
+);
 
 #endif //__AVI_H__
 

@@ -1,6 +1,6 @@
 #include <iostream>
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <algorithm>
 
 #include "RustVisualBackend.h"
@@ -39,7 +39,7 @@ RustVisualBackend::RustVisualBackend(int32_t width, int32_t height)
 #ifdef RV_API_3
 		.render_config = RenderConfigPath,
 #endif
-		.gl_functor = SDL_GL_GetProcAddress,
+		.gl_functor = [](const char *name) { return (void *)SDL_GL_GetProcAddress(name); },
 	};
 
 	std::cout << "rv_init(context=" << _context << ", {" << std::endl

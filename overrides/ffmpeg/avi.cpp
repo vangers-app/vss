@@ -407,7 +407,9 @@ void AVIPrepareFrame(void *avi) {
     loadTick();
 }
 
-void AVIDrawFrame(void *avi, int offsetX, int offsetY, int lineWidth, uint32_t* rgba, float bright) {
+void AVIDrawFrame(
+	void *avi, int offsetX, int offsetY, int lineWidth, uint32_t *rgba, float bright, int, int
+) {
     bright = std::min(bright, 1.0f);
 
     auto *imagePath = reinterpret_cast<std::string *>(avi);
