@@ -410,13 +410,24 @@ void Object::SyncExternalModel(void)
 		Quaternion rotation = Quaternion::multiply(Quaternion(rot),Quaternion(0,0,0,1));
 		int external_ground_z = set_3D_adjust(SET_3D_CHOOSE_LEVEL,R_curr.x,R_curr.y,R_curr.z - zmax_real,radius*2/3);
 		int external_air_z = R_curr.z - external_ground_z - zmax_real;
-		// The 3D renderer applies the perspective itself, so the model scale keeps only the altitude part of scale_real.
-		double external_z1 = focus_flt - (R_curr.z >> 1);
-		double external_scale = MIN(1.0,(external_z1 > 0 ? focus_flt/external_z1 : 1)*scale_general*scale_size);
-		float external_z = external_ground_z*0.5f + round(zmax*external_scale) + (external_air_z > 0 ? external_air_z*0.5f : 0.0f);
 		// The map wraps and the 3D renderer does not, so the model goes to the side of the map seam where the view is.
 		float external_x = ViewX + getDistX(R_curr.x,ViewX);
 		float external_y = ViewY + getDistY(R_curr.y,ViewY);
+		// The 3D camera looks at altitude 64 (RustVisualBackend::camera_set_transform), and while 3D is on the chase
+		// camera moves the focus and the zoom by the model altitude above it. The sprite formula of update_coord is
+		// taken for the view plane at the model altitude, which undoes that move. The 3D perspective then gives the
+		// sprite width when the scale is multiplied by the view depth of the model and divided by the focus.
+		double external_depth0 = A_g2s.a[6]*(external_x - ViewX) + A_g2s.a[7]*(external_y - ViewY);
+		double external_plane_z = (R_curr.z >> 1) - 64;
+		double external_plane_depth = ViewZ - external_plane_z/A_g2s.a[8];
+		double external_z1 = focus_flt + external_depth0 - A_g2s.a[8]*external_plane_z + external_plane_z/A_g2s.a[8] - (R_curr.z >> 1);
+		double external_sprite_scale = MIN(1.0,(external_z1 > 0 ? focus_flt/external_z1 : 1)*scale_general*scale_size);
+		external_sprite_scale = MIN(scale_max,external_sprite_scale*(external_plane_depth > 0 ? focus_flt/external_plane_depth : 1));
+		double external_base_z = external_ground_z*0.5 + (external_air_z > 0 ? external_air_z*0.5 : 0.0);
+		// The model centre is zmax*scale above the ground, so the depth of the centre depends on the scale itself.
+		double external_scale = MAX(0.0,external_sprite_scale*(ViewZ + external_depth0 - A_g2s.a[8]*(external_base_z - 64))
+			/(focus_flt + external_sprite_scale*A_g2s.a[8]*zmax));
+		float external_z = external_base_z + round(zmax*external_scale);
 		renderer::visualbackend::VisualBackendContext::backend()->model_instance_set_transform(model_instance_handle,{
 			.position = {
 				.x = external_x,
