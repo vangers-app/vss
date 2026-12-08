@@ -45,6 +45,8 @@ const scanCodeToKeyboardEvent: Record<number, { code: string; key: string }> = {
     41: { code: "Escape", key: "Escape" },
     43: { code: "Tab", key: "Tab" },
     44: { code: "Space", key: " " },
+    45: { code: "Minus", key: "-" },
+    46: { code: "Equal", key: "=" },
     58: { code: "F1", key: "F1" },
     60: { code: "F3", key: "F3" },
     79: { code: "ArrowRight", key: "ArrowRight" },
