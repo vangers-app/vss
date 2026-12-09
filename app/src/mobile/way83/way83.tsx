@@ -12,7 +12,9 @@ import {
 } from "../controls/keys";
 import { bindMouseControl } from "../controls/mouse";
 import { ScanCode } from "../controls/sdl-scancodes";
-import { createNippleHandler, createMovingHandler, tracctionScale, distanceScale, Position } from "../nipple/nipple";
+import {
+    createNippleHandler, createMovingHandler, tracctionScale, distanceScale, Position, useWindowSize,
+} from "../nipple/nipple";
 import { ringSlots, DynamicRing, StaticRing } from "../nipple/ring";
 
 const slotAngle = ringSlots.angle;
@@ -41,6 +43,7 @@ export function Way83(props: {
     const bridge = useContext(BridgeContext);
     const size = bridge.cellSizeInPx * 2;
     const { mirrored, portrait, class: aClass } = props;
+    const windowSize = useWindowSize();
 
     const rootRef = useRef<HTMLDivElement>(null);
     const [moving, setMoving] = useState<boolean>(false);
@@ -189,7 +192,7 @@ export function Way83(props: {
             root.removeEventListener("pointerup", onPoinerUp);
             root.removeEventListener("pointercancel", onPoinerUp);
         };
-    }, [portrait, mirrored]);
+    }, [portrait, mirrored, windowSize]);
 
     useEffect(() => {
         if (chat && !props.network) {

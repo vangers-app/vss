@@ -6,7 +6,9 @@ import {
 } from "../controls/keys";
 import { bindMouseControl } from "../controls/mouse";
 import { UIType } from "../api";
-import { createNippleHandler, createMovingHandler, distanceScale, tracctionScale, Position } from "../nipple/nipple";
+import {
+    createNippleHandler, createMovingHandler, distanceScale, tracctionScale, Position, useWindowSize,
+} from "../nipple/nipple";
 import { MenuActivate, MenuDown, MenuUp } from "../controls/keys";
 import { DynamicRing, ringSlots } from "../nipple/ring";
 import { ScanCode } from "../controls/sdl-scancodes";
@@ -23,6 +25,7 @@ export function Road(props: {
     const [ringControls, setRingControls] = useState<boolean>(false);
     const [ringActiveIndex, setRingActiveIndex] = useState<number>(-1);
     const size = bridge.cellSizeInPx * 2;
+    const windowSize = useWindowSize();
     const rootRef = useRef<HTMLDivElement>(null);
 
     const leftSensor = useRef<HTMLDivElement>(null);
@@ -166,7 +169,7 @@ export function Road(props: {
             root.removeEventListener("pointerup", onPoinerUp);
             root.removeEventListener("pointercancel", onPoinerUp);
         };
-    }, [rootRef, rootRef.current, menu, mirrored]);
+    }, [rootRef, rootRef.current, menu, mirrored, windowSize]);
 
     const xClass = props.mirrored ? "cr-0" : "cl-0";
 
