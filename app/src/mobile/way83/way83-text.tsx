@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef } from "preact/hooks";
 import { BridgeContext } from "../bridge";
-import { bindKeyboardControl } from "../controls/keyboard";
 import { Text } from "../controls/keys";
 import { bindMouseControl } from "../controls/mouse";
 
@@ -15,13 +14,10 @@ export function Way83Text(props: {
             return;
         }
 
-        const root = rootRef.current;
         const mouseUnbind = bindMouseControl(rootRef.current, bridge);
-        const keyboardUnbind = bindKeyboardControl(root, bridge);
 
         return () => {
             mouseUnbind();
-            keyboardUnbind();
         };
     }, [bridge, rootRef]);
 

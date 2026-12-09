@@ -3,7 +3,6 @@
 
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { Bridge, BridgeContext } from "../bridge";
-import { bindKeyboardControl } from "../controls/keyboard";
 import {
     Open, RollLeft, RollRight,
     Fly, Digg, UseVector, Handbrake, Fire,
@@ -183,10 +182,7 @@ export function Way83(props: {
         root.addEventListener("pointerup", onPoinerUp);
         root.addEventListener("pointercancel", onPoinerUp);
 
-        const keyboardUnbind = bindKeyboardControl(root, bridge);
-
         return () => {
-            keyboardUnbind();
             rightHandler.nippleEnd();
             root.removeEventListener("pointerdown", onPoinerDown);
             root.removeEventListener("pointermove", onPoinerMove);

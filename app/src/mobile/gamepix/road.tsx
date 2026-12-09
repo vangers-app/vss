@@ -10,7 +10,6 @@ import { createNippleHandler, createMovingHandler, distanceScale, tracctionScale
 import { MenuActivate, MenuDown, MenuUp } from "../controls/keys";
 import { DynamicRing, ringSlots } from "../nipple/ring";
 import { ScanCode } from "../controls/sdl-scancodes";
-import { bindKeyboardControl } from "../controls/keyboard";
 
 const slotAngle = ringSlots.angle;
 
@@ -157,12 +156,9 @@ export function Road(props: {
         root.addEventListener("pointercancel", onPoinerUp);
 
         const defaultUnbind = bindMouseControl(root, bridge);
-        const keyboardUnbind = bindKeyboardControl(root, bridge);
-
 
         return () => {
             defaultUnbind();
-            keyboardUnbind();
             leftHandler.nippleEnd();
             rightHandler.nippleEnd();
             root.removeEventListener("pointerdown", onPoinerDown);
