@@ -95,7 +95,7 @@ export function Button(props: {
             target.removeEventListener("pointerup", onPointerUp);
             target.removeEventListener("pointercancel", onPointerUp);
             target.removeEventListener("pointermove", onPointerMove);
-            target.addEventListener("pointerleave", onPointerUp);
+            target.removeEventListener("pointerleave", onPointerUp);
         };
     }, [zoneRef, bridge]);
 
