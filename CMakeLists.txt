@@ -46,11 +46,13 @@ IF(EMSCRIPTEN)
 		COMMENT "Building rusty-vangers with cargo for wasm32-unknown-emscripten"
 		VERBATIM
 	)
-	# SAFETY: the Emscripten sdl3 port installs sdl3-config.cmake without a version
+	# SAFETY: the Emscripten sdl3 port ships sdl3-config.cmake without a version
 	# file, so find_package(SDL3 3.2 CONFIG) rejects it. This wrapper adds the version.
-	string(REPLACE "/cmake/Modules/Platform/Emscripten.cmake" "/cache/sysroot" EMSCRIPTEN_SYSROOT "${CMAKE_TOOLCHAIN_FILE}")
+	# The sysroot copy of the file exists only after the first build of the port,
+	# so the wrapper includes the copy in the Emscripten tree.
+	string(REPLACE "/cmake/Modules/Platform/Emscripten.cmake" "/tools/ports/sdl3" EMSCRIPTEN_SDL3_PORT "${CMAKE_TOOLCHAIN_FILE}")
 	SET(SDL3_DIR "${CMAKE_BINARY_DIR}/sdl3-config")
-	file(WRITE "${SDL3_DIR}/SDL3Config.cmake" "include(\"${EMSCRIPTEN_SYSROOT}/lib/cmake/SDL3/sdl3-config.cmake\")\n")
+	file(WRITE "${SDL3_DIR}/SDL3Config.cmake" "include(\"${EMSCRIPTEN_SDL3_PORT}/sdl3-config.cmake\")\n")
 	file(WRITE "${SDL3_DIR}/SDL3ConfigVersion.cmake" "set(PACKAGE_VERSION 3.2)\nset(PACKAGE_VERSION_COMPATIBLE TRUE)\n")
 	SET(CLUNK_CMAKE_ARGS -DSDL3_DIR=${SDL3_DIR})
 	include(FetchContent)
