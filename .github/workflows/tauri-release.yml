@@ -49,7 +49,7 @@ jobs:
           #   artifact-glob: app/src-tauri/target/x86_64-apple-darwin/release/bundle/dmg/*.dmg
           #   artifact-ext: dmg
           - target: macos-aarch64
-            runs-on: macos-14
+            runs-on: macos-15
             rust-target: aarch64-apple-darwin
             bundles: dmg
             artifact-glob: app/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
