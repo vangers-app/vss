@@ -5,27 +5,27 @@
 #ifndef ANDROID
 
 bool vss_experimental_menuChangeRequested() {
-  return false;
+	return false;
 }
 
 bool vss_experimental_menuUpRequested() {
-  return false;
+	return false;
 }
 
 bool vss_experimental_menuDownRequested() {
-  return false;
+	return false;
 }
 
 bool vss_experimental_menuResetRequest() {
-  return false;
+	return false;
 }
 
 bool vss_experimental_menuWasChanged() {
-  return false;
+	return false;
 }
 
 bool vss_experimental_menuActivateRequested() {
-  return false;
+	return false;
 }
 
 #endif

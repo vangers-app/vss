@@ -23,64 +23,70 @@
 
 using namespace vss;
 
-extern actIntDispatcher* aScrDisp;
+extern actIntDispatcher *aScrDisp;
 extern void aciHandleCameraEvent(int code, int data);
 extern void aciChangeAviIndex(void);
 extern void aciInitShopAvi(void);
-extern iListElement* iShopItem;
+extern iListElement *iShopItem;
 extern int iEvLineID;
 extern void LINE_render(int y);
 
 extern "C" void vss_bridge_sendEvent(int code, int data) {
-  if (code == EV_VSS_CAMERA_ROT_EVENT) {
-    aciHandleCameraEvent(BMENU_ITEM_ROT, data);
-  } else if (code == EV_VSS_CAMERA_ZOOM_EVENT) {
-    aciHandleCameraEvent(BMENU_ITEM_ZOOM, data);
-  } else if (code == EV_VSS_CAMERA_PERSP_EVENT) {
-    aciHandleCameraEvent(BMENU_ITEM_PERSP, data);
-  } else if (aScrDisp) {
-    aScrDisp->send_event(code, data);
-  }
+	if (code == EV_VSS_CAMERA_ROT_EVENT) {
+		aciHandleCameraEvent(BMENU_ITEM_ROT, data);
+	} else if (code == EV_VSS_CAMERA_ZOOM_EVENT) {
+		aciHandleCameraEvent(BMENU_ITEM_ZOOM, data);
+	} else if (code == EV_VSS_CAMERA_PERSP_EVENT) {
+		aciHandleCameraEvent(BMENU_ITEM_PERSP, data);
+	} else if (aScrDisp) {
+		aScrDisp->send_event(code, data);
+	}
 }
 
-extern "C" unsigned char* vss_bridge_getLineT(int line) {
-  return vMap->lineT[line];
+extern "C" unsigned char *vss_bridge_getLineT(int line) {
+	return vMap->lineT[line];
 }
 
-extern "C" int vss_bridge_getLineTSize() { return map_size_x * 2; }
+extern "C" int vss_bridge_getLineTSize() {
+	return map_size_x * 2;
+}
 
-extern "C" void vss_bridge_renderLine(int line) { LINE_render(line); }
+extern "C" void vss_bridge_renderLine(int line) {
+	LINE_render(line);
+}
 
 extern "C" int vss_bridge_hasShopItem() {
-  return iShopItem && (iEvLineID == MECHOS_MODE || iEvLineID == MECHOS_LIST_MODE);
+	return iShopItem && (iEvLineID == MECHOS_MODE || iEvLineID == MECHOS_LIST_MODE);
 }
 
 extern "C" int vss_bridge_getShopItemInternalId() {
-  if (vss_bridge_hasShopItem()) {
-    return ((invMatrix*)iShopItem)->internalID;
-  }
-  return 0;
+	if (vss_bridge_hasShopItem()) {
+		return ((invMatrix *)iShopItem)->internalID;
+	}
+	return 0;
 }
 
 extern "C" int vss_bridge_getShopItemType() {
-  if (vss_bridge_hasShopItem()) {
-    return ((invMatrix*)iShopItem)->type;
-  }
-  return 0;
+	if (vss_bridge_hasShopItem()) {
+		return ((invMatrix *)iShopItem)->type;
+	}
+	return 0;
 }
 
-extern "C" const char* vss_bridge_getShopItemMechosName() {
-  if (vss_bridge_hasShopItem()) {
-    return ((invMatrix*)iShopItem)->mech_name;
-  }
-  return "";
+extern "C" const char *vss_bridge_getShopItemMechosName() {
+	if (vss_bridge_hasShopItem()) {
+		return ((invMatrix *)iShopItem)->mech_name;
+	}
+	return "";
 }
 
 extern "C" void vss_bridge_toggleShopAvi() {
-  aciChangeAviIndex();
-  aciInitShopAvi();
+	aciChangeAviIndex();
+	aciInitShopAvi();
 }
 
+// clang-format breaks the JavaScript in EM_JS bodies: `===` becomes `== =`.
+// clang-format off
 EM_JS(int, vss_browser_init_scripts, (const char* folder), {
   if (globalThis.__vssBrowser && globalThis.__vssBrowser.initScripts) {
     return globalThis.__vssBrowser.initScripts(UTF8ToString(folder)) === false
@@ -201,199 +207,194 @@ EM_JS(void, vss_browser_result_release, (int id), {
     globalThis.__vssBrowser.releaseResult(id);
   }
 });
+// clang-format on
 
 Context::Context() {}
 
 Context::~Context() {}
 
-Sys::Sys() : context(nullptr) {}
+Sys::Sys(): context(nullptr) {}
 
 Sys::~Sys() {}
 
-void Sys::initScripts(const char* folder,
-                      void (*init)(std::shared_ptr<Context>&)) {
-  scriptsFolder = folder;
-  if (folder[0] == '\0') {
-    context = std::shared_ptr<Context>(nullptr);
-  } else {
-    context = std::make_shared<Context>();
-    if (init) {
-      init(context);
-    }
-    if (!vss_browser_init_scripts(folder)) {
-      context = std::shared_ptr<Context>(nullptr);
-    }
-  }
+void Sys::initScripts(const char *folder, void (*init)(std::shared_ptr<Context> &)) {
+	scriptsFolder = folder;
+	if (folder[0] == '\0') {
+		context = std::shared_ptr<Context>(nullptr);
+	} else {
+		context = std::make_shared<Context>();
+		if (init) {
+			init(context);
+		}
+		if (!vss_browser_init_scripts(folder)) {
+			context = std::shared_ptr<Context>(nullptr);
+		}
+	}
 }
 
-std::string Sys::getScriptsFolder() { return scriptsFolder; }
-
-QuantBuilder Sys::quant(const char* eventName) {
-  return QuantBuilder(context, eventName);
+std::string Sys::getScriptsFolder() {
+	return scriptsFolder;
 }
 
-Sys& vss::sys() {
-  static Sys sys;
-  return sys;
+QuantBuilder Sys::quant(const char *eventName) {
+	return QuantBuilder(context, eventName);
 }
 
-QuantResult::QuantResult(std::shared_ptr<Context>& context)
-    : context(context),
-      ctx(nullptr),
-      resultId(0),
-      notHandled(true),
-      preventDefault(false) {}
+Sys &vss::sys() {
+	static Sys sys;
+	return sys;
+}
+
+QuantResult::QuantResult(std::shared_ptr<Context> &context)
+	: context(context), ctx(nullptr), resultId(0), notHandled(true), preventDefault(false) {}
 
 QuantResult::~QuantResult() {
-  if (resultId != 0) {
-    vss_browser_result_release(resultId);
-  }
+	if (resultId != 0) {
+		vss_browser_result_release(resultId);
+	}
 }
 
-bool QuantResult::isNotHandled() { return notHandled; }
-
-bool QuantResult::isPreventDefault() { return preventDefault; }
-
-int QuantResult::getInt(const char* name, int defaultValue) {
-  if (!notHandled) {
-    return vss_browser_result_get_int(resultId, name, defaultValue);
-  }
-  return defaultValue;
+bool QuantResult::isNotHandled() {
+	return notHandled;
 }
 
-bool QuantResult::getBool(const char* name, bool defaultValue) {
-  if (!notHandled) {
-    return vss_browser_result_get_bool(resultId, name, defaultValue) != 0;
-  }
-  return defaultValue;
+bool QuantResult::isPreventDefault() {
+	return preventDefault;
 }
 
-const char* QuantResult::getString(const char* name, const char* defaultValue) {
-  if (notHandled) {
-    return defaultValue;
-  }
-  auto value = vss_browser_result_get_string(resultId, name, defaultValue);
-  stringValue = value;
-  free(value);
-  return stringValue.c_str();
+int QuantResult::getInt(const char *name, int defaultValue) {
+	if (!notHandled) {
+		return vss_browser_result_get_int(resultId, name, defaultValue);
+	}
+	return defaultValue;
+}
+
+bool QuantResult::getBool(const char *name, bool defaultValue) {
+	if (!notHandled) {
+		return vss_browser_result_get_bool(resultId, name, defaultValue) != 0;
+	}
+	return defaultValue;
+}
+
+const char *QuantResult::getString(const char *name, const char *defaultValue) {
+	if (notHandled) {
+		return defaultValue;
+	}
+	auto value = vss_browser_result_get_string(resultId, name, defaultValue);
+	stringValue = value;
+	free(value);
+	return stringValue.c_str();
 }
 
 #ifdef __EMSCRIPTEN__
-const char* QuantResult::getStringAsync(const char* name,
-                                        const char* defaultValue) {
-  if (notHandled) {
-    return defaultValue;
-  }
-  auto value =
-      vss_browser_result_get_string_async(resultId, name, defaultValue);
-  stringValue = value;
-  free(value);
-  return stringValue.c_str();
+const char *QuantResult::getStringAsync(const char *name, const char *defaultValue) {
+	if (notHandled) {
+		return defaultValue;
+	}
+	auto value = vss_browser_result_get_string_async(resultId, name, defaultValue);
+	stringValue = value;
+	free(value);
+	return stringValue.c_str();
 }
 #endif
 
-QuantBuilder::QuantBuilder(std::shared_ptr<Context>& context,
-                           const char* eventName)
-    : context(context), ctx(nullptr), quantId(0), valid(context != nullptr) {
-  if (valid) {
-    quantId = vss_browser_quant_begin(eventName);
-    valid = quantId != 0;
-  }
+QuantBuilder::QuantBuilder(std::shared_ptr<Context> &context, const char *eventName)
+	: context(context), ctx(nullptr), quantId(0), valid(context != nullptr) {
+	if (valid) {
+		quantId = vss_browser_quant_begin(eventName);
+		valid = quantId != 0;
+	}
 }
 
-QuantBuilder& QuantBuilder::prop(const char* name, void* value, int size) {
-  if (valid) {
-    vss_browser_quant_prop_buffer(quantId, name, value, size);
-  }
-  return *this;
+QuantBuilder &QuantBuilder::prop(const char *name, void *value, int size) {
+	if (valid) {
+		vss_browser_quant_prop_buffer(quantId, name, value, size);
+	}
+	return *this;
 }
 
-QuantBuilder& QuantBuilder::prop(const char* name, int value) {
-  if (valid) {
-    vss_browser_quant_prop_int(quantId, name, value);
-  }
-  return *this;
+QuantBuilder &QuantBuilder::prop(const char *name, int value) {
+	if (valid) {
+		vss_browser_quant_prop_int(quantId, name, value);
+	}
+	return *this;
 }
 
-QuantBuilder& QuantBuilder::prop(const char* name, bool value) {
-  if (valid) {
-    vss_browser_quant_prop_bool(quantId, name, value);
-  }
-  return *this;
+QuantBuilder &QuantBuilder::prop(const char *name, bool value) {
+	if (valid) {
+		vss_browser_quant_prop_bool(quantId, name, value);
+	}
+	return *this;
 }
 
-QuantBuilder& QuantBuilder::prop(const char* name, const char* value) {
-  if (valid) {
-    vss_browser_quant_prop_string(quantId, name, value);
-  }
-  return *this;
+QuantBuilder &QuantBuilder::prop(const char *name, const char *value) {
+	if (valid) {
+		vss_browser_quant_prop_string(quantId, name, value);
+	}
+	return *this;
 }
 
 QuantResult QuantBuilder::send() {
-  auto result = QuantResult(context);
-  if (valid) {
-    result.resultId = vss_browser_quant_send(quantId);
-    result.notHandled = !vss_browser_result_handled(result.resultId);
-    result.preventDefault =
-        vss_browser_result_prevent_default(result.resultId) != 0;
-  }
-  return result;
+	auto result = QuantResult(context);
+	if (valid) {
+		result.resultId = vss_browser_quant_send(quantId);
+		result.notHandled = !vss_browser_result_handled(result.resultId);
+		result.preventDefault = vss_browser_result_prevent_default(result.resultId) != 0;
+	}
+	return result;
 }
 
-void sys_initScripts(const char* folder) { sys().initScripts(folder); }
+void sys_initScripts(const char *folder) {
+	sys().initScripts(folder);
+}
 
 bool sys_readyQuant() {
-  auto result = sys().quant(READY_QUANT).send();
-  return !result.isPreventDefault();
+	auto result = sys().quant(READY_QUANT).send();
+	return !result.isPreventDefault();
 }
 
-void sys_tickQuant() { sys().quant(TICK_QUANT).send(); }
+void sys_tickQuant() {
+	sys().quant(TICK_QUANT).send();
+}
 
 void sys_scaledRendererQuant(bool enabled) {
-  static bool current = false;
-  if (current == enabled) {
-    return;
-  }
-  current = enabled;
+	static bool current = false;
+	if (current == enabled) {
+		return;
+	}
+	current = enabled;
 
-  sys().quant(SCALED_RENDERER_QUANT).prop("enabled", enabled).send();
+	sys().quant(SCALED_RENDERER_QUANT).prop("enabled", enabled).send();
 }
 
 void sys_runtimeObjectQuant(int runtimeObjectId) {
-  static int currentRuntimeObjectId = -1;
-  if (currentRuntimeObjectId == runtimeObjectId) {
-    return;
-  }
-  currentRuntimeObjectId = runtimeObjectId;
+	static int currentRuntimeObjectId = -1;
+	if (currentRuntimeObjectId == runtimeObjectId) {
+		return;
+	}
+	currentRuntimeObjectId = runtimeObjectId;
 
-  sys()
-      .quant(RUNTIME_OBJECT_QUANT)
-      .prop("runtimeObjectId", runtimeObjectId)
-      .send();
+	sys().quant(RUNTIME_OBJECT_QUANT).prop("runtimeObjectId", runtimeObjectId).send();
 }
 
-void sys_frameQuant(void* frame, int width, int height, int bpp) {
-  sys()
-      .quant(FRAME_QUANT)
-      .prop("frame", frame, width * height * bpp)
-      .prop("width", width)
-      .prop("height", height)
-      .prop("bpp", bpp)
-      .send();
+void sys_frameQuant(void *frame, int width, int height, int bpp) {
+	sys()
+		.quant(FRAME_QUANT)
+		.prop("frame", frame, width * height * bpp)
+		.prop("width", width)
+		.prop("height", height)
+		.prop("bpp", bpp)
+		.send();
 }
 
-extern "C" const char* sys_fileOpenQuant(const char* file, unsigned flags) {
-  static std::string resultFile;
-  auto result = sys()
-                    .quant(FILE_OPEN_QUANT)
-                    .prop("file", file)
-                    .prop("flags", (int)flags)
-                    .send();
+extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags) {
+	static std::string resultFile;
+	auto result = sys().quant(FILE_OPEN_QUANT).prop("file", file).prop("flags", (int)flags).send();
 
 #ifdef __EMSCRIPTEN__
-  resultFile = result.getStringAsync("file", file);
+	resultFile = result.getStringAsync("file", file);
 #else
-  resultFile = result.getString("file", file);
+	resultFile = result.getString("file", file);
 #endif
-  return resultFile.c_str();
+	return resultFile.c_str();
 }

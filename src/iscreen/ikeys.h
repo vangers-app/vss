@@ -1,24 +1,26 @@
 #ifndef __IKEYS_H__
 #define __IKEYS_H__
-#include <SDL.h>
+#include <string>
 
-//#define _ISCREEN_GERMAN_
+#include <SDL3/SDL.h>
 
-#define CUR_KEY_PRESSED 	0x01
-#define CUR_KEY_UNPRESSED	0x02
+// #define _ISCREEN_GERMAN_
+
+#define CUR_KEY_PRESSED 0x01
+#define CUR_KEY_UNPRESSED 0x02
 
 #undef SHIFT_PRESSED
 
-const int 	MAX_SIZE		= 500;
+const int MAX_SIZE = 500;
 
-const int 	CTRL_PRESSED		= 0x01;
-const int 	SHIFT_PRESSED		= 0x02;
-const int 	KBD_ENABLE		= 0x04;
+const int CTRL_PRESSED = 0x01;
+const int SHIFT_PRESSED = 0x02;
+const int KBD_ENABLE = 0x04;
 
-struct KeyBuffer
-{
-	SDL_Event* table;
-	char* state_table;
+struct KeyBuffer {
+	SDL_Event *table;
+	std::string *text_table;
+	char *state_table;
 
 	int size;
 	int first_index;
@@ -32,6 +34,9 @@ struct KeyBuffer
 	SDL_Event *get(void);
 
 	KeyBuffer(void);
+	~KeyBuffer(void);
+	KeyBuffer(const KeyBuffer &) = delete;
+	KeyBuffer &operator=(const KeyBuffer &) = delete;
 };
 
 void key(SDL_Event *);
@@ -39,7 +44,7 @@ void unpress_key(SDL_Event *);
 
 void KBD_init(void);
 
-extern KeyBuffer* KeyBuf;
+extern KeyBuffer *KeyBuf;
 extern int KeyType;
 
 #endif

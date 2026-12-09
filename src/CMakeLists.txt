@@ -4,7 +4,10 @@ include_directories(
 	"${PROJECT_SOURCE_DIR}/lib/xgraph"
 )
 
-IF(NOT EMSCRIPTEN)
+IF(EMSCRIPTEN)
+	# The Emscripten build has no SDL3_net port: this directory holds a stub header.
+	include_directories("${PROJECT_SOURCE_DIR}/overrides/sdl3_net")
+ELSE()
 	include_directories("${PROJECT_SOURCE_DIR}/src/vss/duktape-2.7.0")
 ENDIF()
 
@@ -15,6 +18,28 @@ ELSE()
 		"${PROJECT_SOURCE_DIR}/overrides/ffmpeg"
 		"${PROJECT_SOURCE_DIR}/lib/xsound"
 	)
+ENDIF()
+
+ADD_LIBRARY(vangers_settings STATIC
+	settings/gamepad_mapping.cpp
+	settings/input_binding.cpp
+	settings/legacy_settings_import.cpp
+	settings/settings.cpp
+	settings/settings_io.cpp
+	settings/text_encoding.cpp
+)
+
+TARGET_INCLUDE_DIRECTORIES(vangers_settings PUBLIC
+	"${PROJECT_SOURCE_DIR}/src"
+)
+
+TARGET_LINK_LIBRARIES(vangers_settings PRIVATE
+	SDL3::SDL3
+	toml11::toml11
+)
+
+IF(NOT MSVC)
+	TARGET_COMPILE_OPTIONS(vangers_settings PRIVATE -fno-finite-math-only)
 ENDIF()
 
 SET(vangers_SRCS
@@ -44,8 +69,10 @@ SET(vangers_SRCS
 	iscreen/iscript.cpp
 	iscreen/ivmap.cpp
 	iscreen/script.cpp
+	iscreen/settings_adapter.cpp
 	iscreen/smooth.cpp
 	network.cpp
+	network_cancel.cpp
 	palette.cpp
 	particle/bmp2scr.cpp
 	particle/deform.cpp
@@ -78,7 +105,7 @@ SET(vangers_SRCS
 	uvs/diagen.cpp
 	uvs/screen.cpp
 	uvs/univang.cpp
-	xjoystick.cpp
+	xgamepad.cpp
 	xsocket.cpp
 	zmod_client.cpp
 	${WINDOWS_RES}
@@ -127,56 +154,97 @@ else()
 		)
 	ENDIF(WIN32)
 
-	TARGET_LINK_LIBRARIES(vangers
-		${SDL2_LIBRARY}
+endif(ANDROID)
+
+IF(BINARY_SCRIPT)
+	TARGET_COMPILE_DEFINITIONS(vangers PRIVATE _BINARY_SCRIPT_)
+ENDIF()
+
+function(CONFIGURE_VANGERS_TARGET target_name)
+	TARGET_LINK_LIBRARIES(${target_name} PRIVATE
+		vangers_settings
+		SDL3::SDL3
+		Clunk::Clunk
 		${OGG_LIBRARY}
 		${VORBIS_LIBRARY}
 		${VORBISFILE_LIBRARY}
-		${CLUNK_LIBRARY}
-		${SDL2_NET_LIBRARY}
 		${FFMPEG_LIBRARIES}
 		${ZLIB_LIBRARIES}
 		${OPENGL_LIBRARIES}
 		${WIN_LIB}
 		${STEAM_LIBS}
 		renderer
-		xtool
-		xgraph
-		xsound
 	)
-	IF(EMSCRIPTEN)
-		target_link_options(vangers PRIVATE
-			"SHELL:--preload-file ${PROJECT_SOURCE_DIR}/vange-rs/res@/res/"
-			"-sMIN_WEBGL_VERSION=2"
-			"-sMAX_WEBGL_VERSION=2"
-			"-sFULL_ES3=1"
-			"-sASYNCIFY=1"
-			"-sINVOKE_RUN=0"
-			"-sEXPORT_ES6=1"
-			"-sNO_EXIT_RUNTIME=1"
-			"-sFORCE_FILESYSTEM=1"
-			"-sEXPORTED_FUNCTIONS=['_main','_malloc','_free','_vss_bridge_sendEvent','_vss_bridge_getLineT','_vss_bridge_getLineTSize','_vss_bridge_renderLine','_vss_bridge_hasShopItem','_vss_bridge_getShopItemInternalId','_vss_bridge_getShopItemType','_vss_bridge_getShopItemMechosName','_vss_bridge_toggleShopAvi','FS','GL']"
-			"-sEXPORTED_RUNTIME_METHODS=['FS_createPath','FS_createDataFile','FS_cwd','FS_chdir','FS_writeFile','UTF8ToString','lengthBytesUTF8','stringToUTF8','callMain','run','OPFS']"
-			"-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$OPFS"
-			"-sINITIAL_MEMORY=512MB"
-			"-sALLOW_MEMORY_GROWTH=1"
-			"-sABORTING_MALLOC=0"
-        	"-sERROR_ON_UNDEFINED_SYMBOLS=1"
-			"-sGL_ENABLE_GET_PROC_ADDRESS=1"
-			"-sGL_EXTENSIONS_IN_PREFIXED_FORMAT=0"
-			"-sGL_SUPPORT_AUTOMATIC_ENABLE_EXTENSIONS=1"
-			"-fwasm-exceptions"
-			# "-sSAFE_HEAP=2"
-			# "-sASSERTIONS=0"
-			# "-O0"
-			# "--profiling-funcs"
-			"--js-library" "${PROJECT_SOURCE_DIR}/lib/libopfs.js"
+
+	if (NOT EMSCRIPTEN)
+		TARGET_LINK_LIBRARIES(${target_name} PRIVATE SDL3_net::SDL3_net)
+	endif()
+
+	if (NOT ANDROID)
+		TARGET_LINK_LIBRARIES(${target_name} PRIVATE
+			xtool
+			xgraph
+			xsound
 		)
-		set_target_properties(vangers PROPERTIES
-			RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/app/src"
-			SUFFIX ".mjs")
-		add_custom_command(TARGET vangers POST_BUILD
-			COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_SOURCE_DIR}/app/public"
-			COMMAND ${CMAKE_COMMAND} -E rename "$<TARGET_FILE_DIR:vangers>/vangers.data" "${PROJECT_SOURCE_DIR}/app/public/vangers.data")
-	ENDIF(EMSCRIPTEN)
-endif(ANDROID)
+	endif()
+endfunction()
+
+CONFIGURE_VANGERS_TARGET(vangers)
+
+if (NOT ANDROID AND NOT EMSCRIPTEN)
+	ADD_EXECUTABLE(vangers_iscreen_compiler EXCLUDE_FROM_ALL
+		${vangers_SRCS}
+		iscreen/script_compiler.cpp
+	)
+	TARGET_COMPILE_DEFINITIONS(vangers_iscreen_compiler PRIVATE ISCREEN_SCRIPT_COMPILER)
+	CONFIGURE_VANGERS_TARGET(vangers_iscreen_compiler)
+
+	ADD_CUSTOM_TARGET(compile_iscreen_scripts
+		COMMAND ${CMAKE_COMMAND} -E chdir "${PROJECT_SOURCE_DIR}/data"
+			"$<TARGET_FILE:vangers_iscreen_compiler>" --compile-iscreen
+			iscreen/oftr.scr resource/iscreen/oftr.scb
+		COMMAND ${CMAKE_COMMAND} -E chdir "${PROJECT_SOURCE_DIR}/data"
+			"$<TARGET_FILE:vangers_iscreen_compiler>" --compile-iscreen
+			iscreen/oftr2.scr resource/iscreen/oftr2.scb
+		DEPENDS vangers_iscreen_compiler
+		COMMENT "Compiling English and Russian interface scripts"
+		USES_TERMINAL
+		VERBATIM
+	)
+endif()
+
+IF(EMSCRIPTEN)
+	target_link_options(vangers PRIVATE
+		"SHELL:--preload-file ${PROJECT_SOURCE_DIR}/vange-rs/res@/res/"
+		"-sMIN_WEBGL_VERSION=2"
+		"-sMAX_WEBGL_VERSION=2"
+		"-sFULL_ES3=1"
+		"-sASYNCIFY=1"
+		"-sINVOKE_RUN=0"
+		"-sEXPORT_ES6=1"
+		"-sNO_EXIT_RUNTIME=1"
+		"-sFORCE_FILESYSTEM=1"
+		"-sEXPORTED_FUNCTIONS=['_main','_malloc','_free','_vss_bridge_sendEvent','_vss_bridge_getLineT','_vss_bridge_getLineTSize','_vss_bridge_renderLine','_vss_bridge_hasShopItem','_vss_bridge_getShopItemInternalId','_vss_bridge_getShopItemType','_vss_bridge_getShopItemMechosName','_vss_bridge_toggleShopAvi','FS','GL']"
+		"-sEXPORTED_RUNTIME_METHODS=['FS_createPath','FS_createDataFile','FS_cwd','FS_chdir','FS_writeFile','UTF8ToString','lengthBytesUTF8','stringToUTF8','callMain','run','OPFS']"
+		"-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$OPFS"
+		"-sINITIAL_MEMORY=512MB"
+		"-sALLOW_MEMORY_GROWTH=1"
+		"-sABORTING_MALLOC=0"
+        	"-sERROR_ON_UNDEFINED_SYMBOLS=1"
+		"-sGL_ENABLE_GET_PROC_ADDRESS=1"
+		"-sGL_EXTENSIONS_IN_PREFIXED_FORMAT=0"
+		"-sGL_SUPPORT_AUTOMATIC_ENABLE_EXTENSIONS=1"
+		"-fwasm-exceptions"
+		# "-sSAFE_HEAP=2"
+		# "-sASSERTIONS=0"
+		# "-O0"
+		# "--profiling-funcs"
+		"--js-library" "${PROJECT_SOURCE_DIR}/lib/libopfs.js"
+	)
+	set_target_properties(vangers PROPERTIES
+		RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/app/src"
+		SUFFIX ".mjs")
+	add_custom_command(TARGET vangers POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_SOURCE_DIR}/app/public"
+		COMMAND ${CMAKE_COMMAND} -E rename "$<TARGET_FILE_DIR:vangers>/vangers.data" "${PROJECT_SOURCE_DIR}/app/public/vangers.data")
+ENDIF(EMSCRIPTEN)

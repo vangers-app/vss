@@ -1,3 +1,4 @@
+import { useEffect, useState } from "preact/hooks";
 import { Bridge } from "../bridge";
 
 export const distanceScale = 1.1;
@@ -16,6 +17,16 @@ export interface NippleHandler {
 export interface Position {
     x: number;
     y: number;
+}
+
+export function useWindowSize() {
+    const [windowSize, setWindowSize] = useState("");
+    useEffect(() => {
+        const onResize = () => setWindowSize(innerWidth + "x" + innerHeight);
+        addEventListener("resize", onResize);
+        return () => removeEventListener("resize", onResize);
+    }, []);
+    return windowSize;
 }
 
 export function createNippleHandler(

@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { BridgeContext } from "../bridge";
-import { bindKeyboardControl } from "../controls/keyboard";
 import { InventoryUse, Invetory } from "../controls/keys";
 import { bindMouseControl, bindRightMouseControl } from "../controls/mouse";
 
@@ -15,8 +14,6 @@ export function Way83Inventory(props: {}) {
         }
 
         const root = rootRef.current;
-        const keyboardUnbind = bindKeyboardControl(root, bridge);
-
         let mouseUnbind: () => void;
         if (useMode) {
             mouseUnbind = bindRightMouseControl(root, bridge);
@@ -25,7 +22,6 @@ export function Way83Inventory(props: {}) {
         }
         return () => {
             mouseUnbind();
-            keyboardUnbind();
         };
     }, [bridge, rootRef, useMode]);
 

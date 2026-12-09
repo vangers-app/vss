@@ -105,6 +105,12 @@ function Game() {
                     } else {
                         args.push("-no3d");
                     }
+                    // The Emscripten file system is in memory: save_settings() in
+                    // settings_adapter.cpp keeps a copy of settings.toml in localStorage.
+                    const settings = localStorage.getItem("settings.toml");
+                    if (settings !== null) {
+                        Module.FS.writeFile("settings.toml", settings);
+                    }
                     Module.callMain(args);
                 }
             };
