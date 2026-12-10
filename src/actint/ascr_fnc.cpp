@@ -4598,6 +4598,8 @@ void aciHandleCameraEvent(int code, int data) {
 }
 
 void aciSetCameraMenu(void) {
+	if (!aScrDisp)
+		return;
 	aciBitmapMenu *m;
 	aciBitmapMenuItem *p;
 
