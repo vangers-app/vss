@@ -1,6 +1,7 @@
 /* ---------------------------- INCLUDE SECTION ----------------------------- */
 
 #ifdef EMSCRIPTEN
+#	include <algorithm>
 #	include <emscripten.h>
 #endif
 
@@ -129,7 +130,8 @@ int xtLoopId = 0;
 int xtLoopPrevID = 0;
 Uint64 xtLoopClockCnt = 0;
 Uint64 xtLoopClockCntGlobal = 0;
-Uint64 xtLoopResumeAt = 0;
+double xtLoopFrameTime = 0;
+Uint64 xtLoopFrameClock = 0;
 bool xtLoopObjectStarted = false;
 
 int getCurRtoId() {
@@ -159,16 +161,20 @@ bool normal_loop() {
 	}
 
 #ifdef EMSCRIPTEN
-	if (xtLoopResumeAt > 0) {
-		if (xtLoopResumeAt > clocki())
+	if (XObj->Timer && !xtLoopId) {
+		// The game timer of 16 ms stands for 60 quants per second.
+		const double step = XObj->Timer == 1000 / 60 ? 1000.0 / 60 : XObj->Timer;
+		const Uint64 now = clocki();
+		// SAFETY: a quant draws the frame, so one browser frame runs one quant at most. The reserve
+		// of one step gives one extra quant at most after a pause or a slow frame.
+		xtLoopFrameTime = std::min(xtLoopFrameTime + (now - xtLoopFrameClock), 2 * step);
+		xtLoopFrameClock = now;
+		if (xtLoopFrameTime < step) {
+			if (!xtSysQuantDisabled)
+				xtEventQuant();
 			return true;
-		xtLoopResumeAt = 0;
-		xtLoopClockCnt = clocki();
-		if (!xtSysQuantDisabled)
-			xtEventQuant();
-		if (xtExitRequested)
-			xtLoopId = XT_TERMINATE_ID;
-		return true;
+		}
+		xtLoopFrameTime -= step;
 	}
 #endif
 
@@ -183,11 +189,7 @@ bool normal_loop() {
 			xtLoopClockCntGlobal = clockNowGlobal;
 
 			if (clockDelta < frameTime) {
-#ifdef EMSCRIPTEN
-				xtLoopResumeAt = clocki() + frameTime - clockDelta;
-				XGR_Flip();
-				return true;
-#else
+#ifndef EMSCRIPTEN
 				SDL_Delay(static_cast<Uint32>(frameTime - clockDelta));
 #endif
 			} else {
@@ -216,7 +218,7 @@ bool normal_loop() {
 	if (XObj) {
 		sys_runtimeObjectQuant(XObj->ID);
 	}
-	xtLoopResumeAt = 0;
+	xtLoopFrameClock = 0;
 	xtLoopObjectStarted = false;
 	return XObj != nullptr;
 }
