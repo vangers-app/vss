@@ -118,12 +118,12 @@ The map wraps at its edges. While 3D is on, a model SHALL be drawn on the side o
 - **WHEN** 3D is on, the chase camera is on and the mechos drives across the map seam
 - **THEN** the mechos stays visible at its screen point during the whole crossing
 
-### Requirement: Map line request limit
-A view that covers more map lines than the line buffer holds SHALL NOT make the game request them all. The game SHALL request at most the buffer size, with the lines nearest to the focus first.
+### Requirement: Map lines in memory
+The game SHALL hold all map lines of the current world in memory from the world entry, and the 3D renderer SHALL have the data of all of them. A view SHALL NOT make the game load or unload map lines.
 
 #### Scenario: Horizon in frame
 - **WHEN** the camera tilt and the map window height put the horizon in the frame
-- **THEN** the game continues to run and loads only the lines near the focus
+- **THEN** the game continues to run and every map line in the view has its data
 
 ### Requirement: Tunable parameters
 The straight-drive tilt, the camera distance, the screen offset of the mechos and the two time constants SHALL be changeable in a running game without a rebuild. A changed value SHALL apply from the next camera update.
