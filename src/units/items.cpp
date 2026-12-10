@@ -1695,7 +1695,7 @@ void BulletObject::CreateBullet(GunSlot *p, WorldBulletTemplate *n) {
 
 	Speed = n->Speed;
 	if (BulletMode & BULLET_CONTROL_MODE::SPEED)
-		Speed += (int)round(p->RealSpeed / GAME_TIME_COEFF);
+		Speed += p->RealSpeed;
 
 	if (BulletID == BULLET_TYPE_ID::LASER) {
 		LegacyLaserDraw = 1;
@@ -2829,7 +2829,7 @@ void WorldBulletTemplate::Init(Parser &in) {
 
 	if (BulletID != BULLET_TYPE_ID::CHAIN_GUN) {
 		in.search_name("Speed");
-		Speed = (int)round(in.get_int() / GAME_TIME_COEFF); // fps fix
+		Speed = in.get_int();
 		in.search_name("ShowID");
 		name = in.get_name();
 		ShowID = Name2Int(name, BULLET_SHOW_ID_NAME, MAX_BULLET_SHOW_ID_NAME);
@@ -2838,7 +2838,7 @@ void WorldBulletTemplate::Init(Parser &in) {
 		in.search_name("ExtentionShowType");
 		ExtShowType = in.get_int();
 		in.search_name("Precision");
-		Precision = (int)round(in.get_int() / GAME_TIME_COEFF); // fps fix
+		Precision = in.get_int();
 		in.search_name("TargetMode");
 		name = in.get_name();
 		TargetMode = Name2Int(name, BULLET_TARGET_MODE_NAME, MAX_BULLET_TARGET_MODE_NAME);
