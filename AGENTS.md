@@ -13,3 +13,8 @@
   android dev --host 127.0.0.1`).
 - Host-side `cargo test` in `vange-rs` (for example `--test shaders`) is fine
   as a quick check, but it is not a build of the game.
+
+## Architecture decisions
+
+- The accepted architecture decisions are in `adr/`. Read the records before
+  an architectural change.

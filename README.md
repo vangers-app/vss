@@ -19,13 +19,14 @@ Grab the latest build for your platform from the
 
 You also need the original game resources (maps, sounds, textures, etc.), which you can take from the game purchased on [Steam](http://store.steampowered.com/app/264080) or [GOG](http://www.gog.com/game/vangers).
 
-## Desktop APP (Linux, Windows, MacOS)
+## Game data
 
-Follow action build script `.github\workflows\tauri-release.yml`
+Game data is not bundled into the apps. Each platform downloads it with the
+**Download game data** button on the "Game data not found" screen. The desktop
+app shows that screen only when it finds neither downloaded data nor a Steam
+install of Vangers.
 
-## Mobile APP 
-
-You must provide game data files, to do this use handy script:
+To publish the game data files use handy script:
 
 ```
 ./scripts/pack-game-data.sh <folder with data> <version>
@@ -36,8 +37,7 @@ Example:
 ./scripts/pack-game-data.sh Vangers-Steam/game_data v1
 ```
 
-The output will be in etc folder. Upload the archive to a CDN: game data is
-not bundled into the apps, every platform downloads it on first launch.
+The output will be in etc folder. Upload the archive to a CDN.
 
 ### Game data URL
 
@@ -57,6 +57,12 @@ GAME_DATA_URL=https://example.com/game-data-v1.zip yarn tauri dev
 
 Without the variable the app still builds, but **Download game data** reports
 `GAME_DATA_URL is not set at build time`.
+
+## Desktop APP (Linux, Windows, MacOS)
+
+Follow action build script `.github\workflows\tauri-release.yml`
+
+## Mobile APP
 
 ### Android
 

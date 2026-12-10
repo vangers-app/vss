@@ -4,7 +4,8 @@
 #include <cstdint>
 
 /**
-  This is a stub file for the upcoming vange-rs library bindings
+  C ABI of the vange-rs 3D renderer. The declarations mirror
+  vange-rs/lib/ffi/src/lib.rs: change both files together.
 **/
 
 // TODO: agree on how we deal with structs

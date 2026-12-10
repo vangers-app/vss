@@ -1,8 +1,8 @@
 import vss, { iScreenOptionId } from "./vss";
 
-// These options are backed by localStorage instead of options.dat: the value
+// These options are backed by localStorage instead of settings.toml: the value
 // in localStorage is authoritative and is fed to the game on every read, so a
-// value coming from options.dat never overrides it. Each ships enabled (1) on
+// value coming from settings.toml never overrides it. Each ships enabled (1) on
 // first run.
 const STORAGE_KEYS: Partial<Record<iScreenOptionId, string>> = {
     [iScreenOptionId.iFPS_60]: "option.fps60",
@@ -13,7 +13,7 @@ const STORAGE_KEYS: Partial<Record<iScreenOptionId, string>> = {
 
 export function init() {
     // Last C++ state seen per option. The first value observed after (re)init
-    // is the options.dat-loaded one, which we must NOT treat as a user choice;
+    // is the settings.toml-loaded one, which we must NOT treat as a user choice;
     // only a later change of the C++ state means the user toggled the option.
     const lastState: Partial<Record<iScreenOptionId, number>> = {};
     // Value returned to C++ on the previous read; seeing this value back means

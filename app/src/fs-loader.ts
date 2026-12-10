@@ -17,7 +17,7 @@ export function resetDiskCache() {
     cache = new Map();
 }
 
-// Loads a real on-disk file (via the `vfile://` scheme) into the emscripten FS at
+// Loads a host file (via `read_file` from compat.ts) into the emscripten FS at
 // `fsPath`, caching by `fsPath`, and returns the FS path to hand back to the engine.
 // Used both by the lazy file_open loader and by mods that pick files at runtime.
 export function loadDiskFile(fsPath: string, abs: string): Promise<{ file: string }> {

@@ -37,7 +37,7 @@ No build of the app (desktop, Android, iOS) MUST require `resources/game-data.zi
 - **THEN** it is ignored: it does not get into the bundle of any platform
 
 ### Requirement: The iOS app launches in the game orientation
-The iOS build SHALL allow only landscape orientations, hide the system status bar and require fullscreen. The minimum iOS version SHALL be 15.2 or higher (WebGL2 and OPFS sync access handle in WKWebView).
+The iOS build SHALL allow only landscape orientations, hide the system status bar and require fullscreen. The minimum iOS version SHALL be 15.2 or higher.
 
 #### Scenario: Launch on an iPhone 8 with iOS 16
 - **WHEN** the signed IPA is installed and launched on an iPhone 8 (iOS 16.x)
