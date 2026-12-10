@@ -291,6 +291,7 @@
 #define BMENU_ITEM_ROT 1
 #define BMENU_ITEM_ZOOM 2
 #define BMENU_ITEM_PERSP 3
+#define BMENU_ITEM_CHASE 4
 
 // iScreen Text IDs...
 #define iTEXT_ENG1_ID 1

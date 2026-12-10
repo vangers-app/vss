@@ -63,6 +63,7 @@ export interface VssCameraQuant {
     xsize: number,
     ysize: number,
     use3d: boolean,
+    chase: number,
     z?: number,
 }
 export interface VssCameraQuantResult {
@@ -789,6 +790,8 @@ export enum iScreenOptionId {
     iAUTO_ACCELERATION, // 46
 
     iFPS_60, // 47
+
+    iCAMERA_CHASE, // 48
 
     iMAX_OPTION_ID
 };

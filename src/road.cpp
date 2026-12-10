@@ -132,6 +132,7 @@ extern int camera_moving_xy_enable;
 extern int camera_moving_z_enable;
 extern int camera_slope_enable;
 extern int camera_rotate_enable;
+extern int camera_chase_enable;
 
 extern int EngineNoise;
 extern int BackgroundSound;
@@ -1695,21 +1696,34 @@ void KeyCenter(SDL_Event *key) {
 		}
 		break;
 	case SDL_SCANCODE_F5:
-		if (!Pause) {
-			camera_rotate_enable = 1 - camera_rotate_enable;
+		if (!Pause && !key->key.repeat) {
+			if (!camera_chase_enable)
+				camera_rotate_enable = 1 - camera_rotate_enable;
+			camera_chase_enable = 0;
 			aciSetCameraMenu();
 		}
 		break;
 	case SDL_SCANCODE_F6:
-		if (!Pause) {
-			camera_moving_xy_enable = 1 - camera_moving_xy_enable;
-			camera_moving_z_enable = 1 - camera_moving_z_enable;
+		if (!Pause && !key->key.repeat) {
+			if (!camera_chase_enable) {
+				camera_moving_xy_enable = 1 - camera_moving_xy_enable;
+				camera_moving_z_enable = 1 - camera_moving_z_enable;
+			}
+			camera_chase_enable = 0;
 			aciSetCameraMenu();
 		}
 		break;
 	case SDL_SCANCODE_F7:
-		if (!Pause) {
-			camera_slope_enable = 1 - camera_slope_enable;
+		if (!Pause && !key->key.repeat) {
+			if (!camera_chase_enable)
+				camera_slope_enable = 1 - camera_slope_enable;
+			camera_chase_enable = 0;
+			aciSetCameraMenu();
+		}
+		break;
+	case SDL_SCANCODE_RIGHTBRACKET:
+		if (!Pause && !key->key.repeat) {
+			camera_chase_enable = 1 - camera_chase_enable;
 			aciSetCameraMenu();
 		}
 		break;

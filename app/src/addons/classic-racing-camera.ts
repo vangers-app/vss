@@ -1,5 +1,4 @@
 import vss, {
-    SDLScanCode,
     VssCameraQuant,
     VssCameraQuantResult,
 } from "./vss";
@@ -15,32 +14,19 @@ const nativeMaxTilt = 30;
 const heightScale3d = 0.5;
 const focusAltitude3d = 64;
 
-let enabled = false;
-let bracketWasPressed = false;
 let state: ChaseCameraState | null = null;
 let updatedAt = 0;
 let used3d = false;
 
 export function init() {
-    enabled = false;
-    bracketWasPressed = false;
     state = null;
 
-    vss.addQuantListener("tick", tickQuant);
     vss.addQuantListener("camera", cameraQuant);
 }
 
-function tickQuant() {
-    const bracketPressed = vss.isKeyPressed(SDLScanCode.SDL_SCANCODE_RIGHTBRACKET);
-    if (bracketPressed && !bracketWasPressed) {
-        enabled = !enabled;
-        state = null;
-    }
-    bracketWasPressed = bracketPressed;
-}
-
 function cameraQuant(payload: VssCameraQuant): void | VssCameraQuantResult {
-    if (!enabled) {
+    if (!payload.chase) {
+        state = null;
         return;
     }
 

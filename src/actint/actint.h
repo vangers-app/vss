@@ -94,7 +94,7 @@ struct aciBitmapMenuItem: public iListElement {
 	char *fname;
 	unsigned char *data;
 
-	void init_name(char *p);
+	void init_name(const char *p);
 	void load(void);
 	void free(void);
 

@@ -25,4 +25,4 @@ The wasm file system is the in-memory MEMFS, and the build does not preload game
 - The frontend reads each file whole into wasm memory.
 - The quant redirects reads only. Engine writes go to MEMFS. The code has one persistence path: a copy of `settings.toml` in `localStorage` (commit `773b733`).
 - Savegames (`savegame/save*`, `src/actint/ascr_fnc.cpp`) go to MEMFS too, so the current code loses them at a restart. The project requires that savegames survive a restart. The storage for savegames is not decided.
-- The only preload is `vange-rs/res`, packed as `vangers.data` (`src/CMakeLists.txt:218`).
+- The preloads are `vange-rs/res` and the chase camera menu icon `data/actint/cam_c.bml`, packed as `vangers.data` (`src/CMakeLists.txt:218`).

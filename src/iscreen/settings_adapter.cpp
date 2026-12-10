@@ -100,6 +100,7 @@ void apply_settings_to_interface() {
 	iSetOptionValue(iCAMERA_TURN, settings.gameplay.camera_rotation ? 1 : 0);
 	iSetOptionValue(iCAMERA_SLOPE, settings.gameplay.camera_slope ? 1 : 0);
 	iSetOptionValue(iCAMERA_SCALE, settings.gameplay.camera_zoom ? 1 : 0);
+	iSetOptionValue(iCAMERA_CHASE, settings.gameplay.camera_chase ? 1 : 0);
 	iSetOptionValue(iFULLSCREEN, settings.video.fullscreen ? 1 : 0);
 	iSetOptionValue(iAUTO_ACCELERATION, settings.gameplay.auto_acceleration ? 1 : 0);
 	iSetOptionValue(iFPS_60, settings.video.fps == 60 ? 1 : 0);
@@ -124,6 +125,7 @@ void capture_settings_from_interface() {
 	settings.gameplay.camera_rotation = iGetOptionValue(iCAMERA_TURN) != 0;
 	settings.gameplay.camera_slope = iGetOptionValue(iCAMERA_SLOPE) != 0;
 	settings.gameplay.camera_zoom = iGetOptionValue(iCAMERA_SCALE) != 0;
+	settings.gameplay.camera_chase = iGetOptionValue(iCAMERA_CHASE) != 0;
 	// SDL3 owns controller discovery and mapping. The legacy selector now only
 	// acts as an on/off switch; all of its non-zero historical modes mean enabled.
 	settings.input.controller.enabled = iGetOptionValue(iJOYSTICK_TYPE) != 0;

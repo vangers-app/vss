@@ -1,5 +1,6 @@
 data/actint/* text eol=crlf
 data/actint/aci_low.scb -text
+data/actint/cam_c.bml -text
 data/thechain/fostral/** -text
 data/thechain/fostral/*.ini text eol=lf
 data/thechain/fostral/*.lst text eol=lf

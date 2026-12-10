@@ -590,7 +590,12 @@ void aciBitmapMenuItem::load(void) {
 		case BMENU_ITEM_PERSP:
 			curState = iGetOptionValue(iCAMERA_SLOPE);
 			break;
+		case BMENU_ITEM_CHASE:
+			curState = iGetOptionValue(iCAMERA_CHASE);
+			break;
 		}
+		if (ID != BMENU_ITEM_CHASE && iGetOptionValue(iCAMERA_CHASE))
+			curState = 0;
 	}
 }
 
@@ -601,7 +606,7 @@ void aciBitmapMenuItem::free(void) {
 	}
 }
 
-void aciBitmapMenuItem::init_name(char *p) {
+void aciBitmapMenuItem::init_name(const char *p) {
 	int sz = strlen(p) + 1;
 	if (fname)
 		delete fname;

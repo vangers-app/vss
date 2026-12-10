@@ -44,6 +44,7 @@ struct GameplaySettings {
 	bool camera_rotation = false;
 	bool camera_slope = false;
 	bool camera_zoom = false;
+	bool camera_chase = true;
 	float camera_zoom_level = 0.0f;
 };
 

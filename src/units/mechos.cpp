@@ -3775,6 +3775,7 @@ int camera_moving_xy_enable = 0;
 int camera_moving_z_enable = 0;
 int camera_slope_enable = 0;
 int camera_rotate_enable = 0;
+int camera_chase_enable = 1;
 
 int time_vibration = 0;
 int max_time_vibration;
@@ -3806,6 +3807,7 @@ void camera_reset() {
 	camera_moving_xy_enable = camera_moving_z_enable = iGetOptionValue(iCAMERA_SCALE);
 	camera_slope_enable = iGetOptionValue(iCAMERA_SLOPE);
 	camera_rotate_enable = iGetOptionValue(iCAMERA_TURN);
+	camera_chase_enable = iGetOptionValue(iCAMERA_CHASE);
 }
 
 void camera_quant(int X, int Y, int Z, int Turn, double V_abs) {
@@ -3937,6 +3939,7 @@ void camera_quant(int X, int Y, int Z, int Turn, double V_abs) {
 					  .prop("xsize", curGMap->xsize)
 					  .prop("ysize", curGMap->ysize)
 					  .prop("use3d", vMap->__use_external_renderer)
+					  .prop("chase", camera_chase_enable)
 					  .prop("z", TurnSecX)
 					  .send();
 	camera_turn_kick = 0;

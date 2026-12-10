@@ -7,7 +7,11 @@ Defines how the chase camera follows the active mechos: when it is active, where
 ## Requirements
 
 ### Requirement: Chase camera toggle
-The chase camera SHALL be off when the game starts. Each press of the `]` key SHALL switch the chase camera on or off, both while 3D is on and while 3D is off. While the chase camera is off, the game SHALL use the native camera without changes.
+The chase camera SHALL be on at the first start of the game. The game SHALL save the state of the chase camera in `settings.toml` (`gameplay.camera_chase`) and SHALL restore it at the next start. Each press of the `]` key and each click on the fourth item of the Cameras menu SHALL switch the chase camera on or off, both while 3D is on and while 3D is off. A switch of 3D SHALL NOT change the state of the chase camera. While the chase camera is off, the game SHALL use the native camera without changes.
+
+While the chase camera is on, the rotation, zoom and tilt items of the Cameras menu SHALL show the off state, and the game SHALL keep the saved values of these three options. When the chase camera goes off, the three items SHALL show the saved values again. While the chase camera is on, a click on one of these three items or a press of the F5, F6 or F7 key SHALL switch the chase camera off and SHALL NOT change the saved value of the option.
+
+When the Cameras menu script of the game data already has an item with id 4, the game SHALL use that item as the chase camera item and SHALL NOT add its own item or change the positions of the items.
 
 #### Scenario: Switch on
 - **WHEN** the chase camera is off and the player presses `]`
@@ -16,6 +20,14 @@ The chase camera SHALL be off when the game starts. Each press of the `]` key SH
 #### Scenario: Switch off
 - **WHEN** the chase camera is on and the player presses `]`
 - **THEN** the native camera controls the view again
+
+#### Scenario: Classic options return
+- **WHEN** rotation is on, the chase camera is on, and the player clicks the fourth item of the Cameras menu
+- **THEN** the chase camera is off and the rotation item shows the on state again
+
+#### Scenario: Classic item switches the chase camera off
+- **WHEN** rotation is on, the chase camera is on, and the player clicks the rotation item or presses F5
+- **THEN** the chase camera is off and rotation is still on
 
 ### Requirement: Tilt limit while 3D is off
 While 3D is off and the chase camera is on, the camera tilt SHALL be the smaller of the computed tilt and 30 degrees from vertical, so that the horizon stays outside the frame. While 3D is on, the tilt SHALL NOT be limited. The camera SHALL use the render mode of the current frame, because the `\` key switches 3D in a running game.

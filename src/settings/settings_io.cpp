@@ -153,6 +153,8 @@ GameSettings decode_settings(const TomlValue &document) {
 		settings.gameplay.camera_slope = *value;
 	if (const auto value = read_bool(document, {"gameplay", "camera_zoom"}))
 		settings.gameplay.camera_zoom = *value;
+	if (const auto value = read_bool(document, {"gameplay", "camera_chase"}))
+		settings.gameplay.camera_chase = *value;
 	if (const auto value = read_float(document, {"gameplay", "camera_zoom_level"}))
 		settings.gameplay.camera_zoom_level = *value;
 
@@ -280,6 +282,7 @@ void encode_settings(TomlValue &document, const GameSettings &settings) {
 	set_value(gameplay, "camera_rotation", TomlValue(settings.gameplay.camera_rotation));
 	set_value(gameplay, "camera_slope", TomlValue(settings.gameplay.camera_slope));
 	set_value(gameplay, "camera_zoom", TomlValue(settings.gameplay.camera_zoom));
+	set_value(gameplay, "camera_chase", TomlValue(settings.gameplay.camera_chase));
 	set_value(
 		gameplay,
 		"camera_zoom_level",

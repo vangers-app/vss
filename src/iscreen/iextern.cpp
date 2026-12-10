@@ -669,6 +669,8 @@ void iPrepareOptions(void) {
 	iScrOpt[iCAMERA_SLOPE]->objPtr = new iTriggerObject();
 	iScrOpt[iCAMERA_SCALE] = new iScreenOption(iTRIGGER, 0, NULL, "CameraScale");
 	iScrOpt[iCAMERA_SCALE]->objPtr = new iTriggerObject();
+	iScrOpt[iCAMERA_CHASE] = new iScreenOption(iTRIGGER, 0, NULL, "CameraChase");
+	iScrOpt[iCAMERA_CHASE]->objPtr = new iTriggerObject();
 
 	iScrOpt[iFULLSCREEN] = new iScreenOption(iTRIGGER, 0, "Graphics screen", "FullScreenTrig");
 	((iTriggerObject *)iScrOpt[iFULLSCREEN]->objPtr)->callback = &iSetFullscreen;

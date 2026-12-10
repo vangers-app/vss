@@ -168,6 +168,7 @@ extern int camera_moving_z_enable;
 extern int camera_slope_enable;
 
 extern int camera_rotate_enable;
+extern int camera_chase_enable;
 
 #ifdef _ACTINT_MEMSTAT_
 extern void *memPtr[];
@@ -663,6 +664,23 @@ void aInit(void) {
 		}
 	}
 #endif
+	if (aciBitmapMenu *camerasMenu = aScrDisp->get_bmenu(BMENU_CAMERAS_MENU)) {
+		aciBitmapMenuItem *chaseItem = (aciBitmapMenuItem *)camerasMenu->items->last;
+		while (chaseItem && chaseItem->ID != BMENU_ITEM_CHASE)
+			chaseItem = (aciBitmapMenuItem *)chaseItem->prev;
+		if (!chaseItem) {
+			chaseItem = new aciBitmapMenuItem;
+			chaseItem->ID = BMENU_ITEM_CHASE;
+			chaseItem->init_name("resource/actint/640x480/bitmap/cam_c.bml");
+			camerasMenu->add_item(chaseItem);
+			for (aciBitmapMenuItem *item = (aciBitmapMenuItem *)camerasMenu->items->last; item;
+				 item = (aciBitmapMenuItem *)item->prev) {
+				item->PosX =
+					item->ID == BMENU_ITEM_CHASE || item->ID == BMENU_ITEM_ZOOM ? 350 : 650;
+				item->PosY = item->ID == BMENU_ITEM_CHASE || item->ID == BMENU_ITEM_ROT ? 384 : 616;
+			}
+		}
+	}
 	a_calc_tables();
 
 	if (!NetworkON) {
@@ -4514,6 +4532,12 @@ void aciShowCamerasMenu(int x, int y, int sx, int sy) {
 }
 
 void aciHandleCameraEvent(int code, int data) {
+	if (aScrDisp && (code == BMENU_ITEM_CHASE || camera_chase_enable)) {
+		camera_chase_enable = code == BMENU_ITEM_CHASE ? data : 0;
+		aciSetCameraMenu();
+		return;
+	}
+
 	auto result =
 		vss::sys()
 			.quant(vss::SEND_EVENT_QUANT)
@@ -4577,6 +4601,10 @@ void aciSetCameraMenu(void) {
 	aciBitmapMenu *m;
 	aciBitmapMenuItem *p;
 
+	iScrOpt[iCAMERA_TURN]->SetValueINT(camera_rotate_enable);
+	iScrOpt[iCAMERA_SCALE]->SetValueINT(camera_moving_xy_enable);
+	iScrOpt[iCAMERA_SLOPE]->SetValueINT(camera_slope_enable);
+	iScrOpt[iCAMERA_CHASE]->SetValueINT(camera_chase_enable);
 	m = aScrDisp->get_bmenu(BMENU_CAMERAS_MENU);
 	if (m) {
 		p = (aciBitmapMenuItem *)m->items->last;
@@ -4584,21 +4612,23 @@ void aciSetCameraMenu(void) {
 			switch (p->ID) {
 			case BMENU_ITEM_ROT:
 				p->curState = camera_rotate_enable;
-				iScrOpt[iCAMERA_TURN]->SetValueINT(camera_rotate_enable);
 				break;
 			case BMENU_ITEM_ZOOM:
 				p->curState = camera_moving_xy_enable;
-				iScrOpt[iCAMERA_SCALE]->SetValueINT(camera_moving_xy_enable);
 				break;
 			case BMENU_ITEM_PERSP:
 				p->curState = camera_slope_enable;
-				iScrOpt[iCAMERA_SLOPE]->SetValueINT(camera_slope_enable);
+				break;
+			case BMENU_ITEM_CHASE:
+				p->curState = camera_chase_enable;
 				break;
 			}
+			if (camera_chase_enable && p->ID != BMENU_ITEM_CHASE)
+				p->curState = 0;
 			p = (aciBitmapMenuItem *)p->prev;
 		}
+		m->flags |= BM_REBUILD;
 	}
-	m->flags |= BM_REBUILD;
 	iSaveData();
 }
 

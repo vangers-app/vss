@@ -216,6 +216,7 @@ endif()
 IF(EMSCRIPTEN)
 	target_link_options(vangers PRIVATE
 		"SHELL:--preload-file ${PROJECT_SOURCE_DIR}/vange-rs/res@/res/"
+		"SHELL:--preload-file ${PROJECT_SOURCE_DIR}/data/actint/cam_c.bml@/resource/actint/640x480/bitmap/cam_c.bml"
 		"-sMIN_WEBGL_VERSION=2"
 		"-sMAX_WEBGL_VERSION=2"
 		"-sFULL_ES3=1"
