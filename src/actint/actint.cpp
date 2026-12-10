@@ -3267,7 +3267,7 @@ void actIntDispatcher::redraw(void) {
 
 			if ((p->flags & FM_ACTIVE) && !p->trigger) {
 				if (vss_experimental_menuWasChanged()) {
-					p->curCount = p->activeCount;
+					p->curCount = actint_menu_ticks(p->activeCount);
 				} else {
 					p->curCount--;
 				}

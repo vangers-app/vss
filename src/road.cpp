@@ -748,11 +748,7 @@ void MainMenuRTO::Init(int id) {
 #endif
 	// initialize proper FPS setting here, cuz earlier stored settings not available
 	// and initially wrong config value could be set
-#if defined(ANDROID) or defined(FORCE_60FPS)
-	if (true) {
-#else
 	if (iGetOptionValue(iFPS_60)) {
-#endif
 		RTO_GAME_QUANT_TIMER = 1000 / 60;
 		GAME_TIME_COEFF = 3;
 	}

@@ -272,7 +272,6 @@ static inline void apply_world_bullet_runtime_scale(WorldBulletTemplate &p) {
 
 // extern XStream MechosLst;
 extern int AdvancedView;
-extern int frame; // kdsplus.cpp
 
 const int MAX_STUFF_SCATTER = 150;
 
