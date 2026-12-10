@@ -1478,8 +1478,9 @@ void vrtMap::updownSetup(void) {
 }
 
 void vrtMap::request(int up, int down, int left, int right) {
-	// SAFETY: a view near the horizon asks for more lines than the line heap holds. The callers
-	// pass lines around ViewY that are not wrapped.
+	// SAFETY: change() loads lines only for a world with more than MAX_LINE lines, and no world of
+	// the game is that large. For such a world a view near the horizon asks for more lines than
+	// the line heap holds. The callers pass lines around ViewY that are not wrapped.
 	const int side = (MAX_LINE - 4) / 2;
 	change(MIN(MAX(up, ViewY - side), ViewY), MAX(MIN(down, ViewY + side), ViewY));
 }
