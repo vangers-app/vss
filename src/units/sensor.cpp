@@ -2452,6 +2452,11 @@ EnterCenter *FindDoor(DoorEngine *p, int &type) {
 
 #ifdef NEW_TNT
 
+// PERF: the old line window reached ViewY +- 2498, TNT objects outside it were idle
+static int tnt_in_old_window(int y) {
+	return abs(getDistY(y, ViewY)) < 2498;
+}
+
 void TntCreature::Quant(void) {
 	BulletObject *p;
 	Vector vCheck;
@@ -2461,8 +2466,7 @@ void TntCreature::Quant(void) {
 			HideFlag = 0;
 
 		if (TouchTime > 0) {
-			TouchTime--;
-			if (TouchTime <= 0)
+			if (tnt_in_old_window(R_curr.y) && --TouchTime <= 0)
 				Destroy();
 		} else {
 			if (CurrentHeight < MaxHeight) {
@@ -2478,7 +2482,7 @@ void TntCreature::Quant(void) {
 			} else {
 				switch (CurrentWorld) {
 				case 0:
-					if (RND(300) < 5) {
+					if (tnt_in_old_window(R_curr.y) && RND(300) < 5) {
 						p = BulletD.CreateBullet();
 						vCheck = Vector(radius, 0, 0) * DBM((int)(RND(2 * PI)), Z_AXIS);
 						p->CreateBullet(
@@ -2511,7 +2515,7 @@ void TntCreature::Destroy(void) {
 	int d;
 	BulletObject *g;
 
-	if (TntClone->QuickCheck()) {
+	if (tnt_in_old_window(R_curr.y) && TntClone->QuickCheck()) {
 		CurrentHeight = 0;
 		TntClone->setPhase(CurrentHeight, 1);
 		MapD.CreateCrater(R_curr, MAP_POINT_CRATER06, radius + 10);
