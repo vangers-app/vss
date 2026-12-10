@@ -660,10 +660,11 @@ void ParticleObject::Quant(void) {
 	if (DepthShow) {
 		int xt = getDistX(R_curr.x, ViewX);
 		int yy = getDistY(R_curr.y, ViewY);
-		int zz = round(A_g2s.a[6] * xt + A_g2s.a[7] * yy) - R_curr.z + ViewZ;
+		// SAFETY: DrawQuant projects the dots with G2LQ at z = 0, the test uses the same depth
+		int zz = round(A_g2s.a[6] * xt + A_g2s.a[7] * yy) + ViewZ;
 		int xx = round(A_g2s.a[0] * xt + A_g2s.a[1] * yy);
 		yy = round(A_g2s.a[3] * xt + A_g2s.a[4] * yy);
-		if (zz < -radius || abs(xx) > zz * TurnSideX / ViewZ + radius * 2 ||
+		if (zz <= 0 || zz < -radius || abs(xx) > zz * TurnSideX / ViewZ + radius * 2 ||
 			abs(yy) > zz * TurnSideY / ViewZ + radius * 2)
 			Visibility = UNVISIBLE;
 		else
@@ -816,6 +817,14 @@ void SimpleParticleType::QuantT(int x, int y, int s) {
 	Color += dColor / GAME_TIME_COEFF;
 };
 
+// The original drew one pixel per map cell at the 1:1 view. `size` keeps that cover on a scaled view.
+static inline void put_particle_dot(int tx, int ty, int size, int color) {
+	if (tx > UcutLeft && tx + size <= UcutRight && ty > VcutUp && ty + size <= VcutDown)
+		for (int y = ty; y < ty + size; y++)
+			for (int x = tx; x < tx + size; x++)
+				XGR_SetPixelFast(x, y, color);
+}
+
 void ParticleObject::DrawQuant(void) {
 	int i;
 	SimpleParticleType *p;
@@ -902,6 +911,10 @@ void ParticleObject::DrawQuant(void) {
 		// std::cout<<"Time:"<<Time*XTCORE_FRAME_NORMAL<<" dphi:"<<dphi<<"
 		// spiralSpeed:"<<spiralSpeed<<std::endl;
 	} else {
+		double depth = AdvancedView ? ViewZ + A_g2s.a[6] * getDistX(R_curr.x, ViewX) +
+										  A_g2s.a[7] * getDistY(R_curr.y, ViewY)
+									: ViewZ;
+		int dot = depth * 4 > focus_flt ? MAX(1, (int)round(focus_flt / depth)) : 4;
 		if (AdvancedView) {
 			for (i = 0, p = Data; i < NumParticle; i++, p++) {
 				p->Quant();
@@ -910,9 +923,7 @@ void ParticleObject::DrawQuant(void) {
 				if (GetAltLevel(vPos)) {
 					G2LQ(vPos, tx, ty);
 					//				G2L(vPos.x,vPos.y,tx,ty);
-					if (tx > UcutLeft && tx < UcutRight && ty > VcutUp && ty < VcutDown) {
-						XGR_SetPixelFast(tx, ty, (int)round(p->Color) >> 8);
-					}
+					put_particle_dot(tx, ty, dot, (int)round(p->Color) >> 8);
 				};
 			};
 		} else {
@@ -930,9 +941,7 @@ void ParticleObject::DrawQuant(void) {
 							 ScreenCX;
 						ty = ((int)round((p->vR.y - SPViewY) * ScaleMapInvFlt) >> 8) + ScreenCY;
 
-						if (tx > UcutLeft && tx < UcutRight && ty > VcutUp && ty < VcutDown) {
-							XGR_SetPixelFast(tx, ty, (int)round(p->Color) >> 8);
-						}
+						put_particle_dot(tx, ty, dot, (int)round(p->Color) >> 8);
 					};
 				};
 			} else {
@@ -950,9 +959,7 @@ void ParticleObject::DrawQuant(void) {
 						ty = ((int)round(SPGetDistY(p->vR.y, SPViewY) * ScaleMapInvFlt) >> 8) +
 							 ScreenCY;
 
-						if (tx > UcutLeft && tx < UcutRight && ty > VcutUp && ty < VcutDown) {
-							XGR_SetPixelFast(tx, ty, (int)round(p->Color) >> 8);
-						}
+						put_particle_dot(tx, ty, dot, (int)round(p->Color) >> 8);
 					};
 				};
 			};
