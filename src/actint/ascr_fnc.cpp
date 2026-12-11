@@ -676,7 +676,7 @@ void aInit(void) {
 			chaseItem->init_name("resource/actint/640x480/bitmap/cam_c.bml");
 			camerasMenu->add_item(chaseItem);
 			for (aciBitmapMenuItem *item = (aciBitmapMenuItem *)camerasMenu->items->last; item;
-				 item = (aciBitmapMenuItem *)item->prev) {
+				item = (aciBitmapMenuItem *)item->prev) {
 				item->PosX =
 					item->ID == BMENU_ITEM_CHASE || item->ID == BMENU_ITEM_ZOOM ? 350 : 650;
 				item->PosY = item->ID == BMENU_ITEM_CHASE || item->ID == BMENU_ITEM_ROT ? 384 : 616;

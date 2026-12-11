@@ -817,7 +817,8 @@ void SimpleParticleType::QuantT(int x, int y, int s) {
 	Color += dColor / GAME_TIME_COEFF;
 };
 
-// The original drew one pixel per map cell at the 1:1 view. `size` keeps that cover on a scaled view.
+// The original drew one pixel per map cell at the 1:1 view. `size` keeps that cover on a scaled
+// view.
 static inline void put_particle_dot(int tx, int ty, int size, int color) {
 	if (tx > UcutLeft && tx + size <= UcutRight && ty > VcutUp && ty + size <= VcutDown)
 		for (int y = ty; y < ty + size; y++)
