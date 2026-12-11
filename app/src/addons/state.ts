@@ -1,4 +1,4 @@
-export type UIType = "default" | "main-menu" |
+export type UIType = "default" | "main-menu" | "escave" |
     "way83+" | "way83-inventory" | "way83-text" |
     "menu" | "pause" | "shop" | "credits";
 

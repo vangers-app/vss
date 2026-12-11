@@ -16,6 +16,12 @@ const tData: { [lang: string]: { [key: string]: string } } = {
         rustore: "Vangers in RuStore",
         enable: "Enable",
         disable: "Disable",
+        menu: "Menu",
+        ask: "Ask",
+        info: "Info",
+        back: "Back",
+        forward: "Forward",
+        start: "Start",
     },
     ru: {
         yes: "Да",
@@ -30,6 +36,12 @@ const tData: { [lang: string]: { [key: string]: string } } = {
         rustore: "Вангеры в RuStore",
         enable: "Включить",
         disable: "Выключить",
+        menu: "Меню",
+        ask: "Спросить",
+        info: "Описание",
+        back: "Назад",
+        forward: "Вперёд",
+        start: "Старт",
     },
 };
 

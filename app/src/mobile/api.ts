@@ -1,5 +1,5 @@
 /* eslint-disable no-unused-vars */
-export type UIType = "default" | "main-menu" |
+export type UIType = "default" | "main-menu" | "escave" |
     "way83+" | "way83-inventory" | "way83-text" |
     "menu" | "pause" |
     "inapp" | "credits" | "shop" |
@@ -67,6 +67,22 @@ export interface Api {
     setLanguage(lang: "en" | "ru"): void;
 
     toggleShopAvi(): void;
+
+    // Where the engine puts the scaled 2D screen in the window: -1 left, 0 center, 1 right
+    setScaledAlign(align: -1 | 0 | 1): void;
+    // Text of an iScreen info panel, type is an ACI_*_PANEL id of the engine
+    getInfoPanelText(type: number): string;
+    // One line for each item of the question menus, a subject line starts with a tab
+    getQuestions(): string;
+    getQuestionIndex(): number;
+    setQuestionIndex(index: number): void;
+    getShopAvi(): number;
+    getShopAviOffset(): number;
+    getStoryText(): string;
+    isStoryFirstPage(): boolean;
+    canAskQuestion(): boolean;
+    setQuestionMenuCloses(enabled: boolean): void;
+    getStoryActions(): number;
 
     requestToken(showUiIfNeeded: boolean): void;
 

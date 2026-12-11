@@ -7,6 +7,7 @@
 #include <emscripten.h>
 
 #include <cstdlib>
+#include <cstring>
 
 #include "xgraph.h"
 
@@ -19,6 +20,7 @@
 #include "../actint/a_consts.h"
 #include "../3d/3d_math.h"
 #include "../terra/vmap.h"
+#include "../settings/text_encoding.h"
 // clang-format on
 
 using namespace vss;
@@ -29,6 +31,11 @@ extern void aciChangeAviIndex(void);
 extern void aciInitShopAvi(void);
 extern iListElement *iShopItem;
 extern int iEvLineID;
+extern int iPause;
+extern int aciEscaveDead;
+extern int aciEscaveEmpty;
+extern int aciQuestMenuCloses;
+extern int aciCurAviIndex;
 extern void LINE_render(int y);
 
 extern "C" void vss_bridge_sendEvent(int code, int data) {
@@ -83,6 +90,191 @@ extern "C" const char *vss_bridge_getShopItemMechosName() {
 extern "C" void vss_bridge_toggleShopAvi() {
 	aciChangeAviIndex();
 	aciInitShopAvi();
+}
+
+// What Avi00 of the shop screen shows now: 1 the picture of the item, 2 its description text,
+// 0 nothing, because the screen is not at its place (the mechos deal moves it by 400)
+extern "C" int vss_bridge_getShopAvi() {
+	if (!iScrDisp || !iScrDisp->curScr || iScreenOffs != iScrDisp->curScr->ScreenOffs) {
+		return 0;
+	}
+	return aciCurAviIndex == ACI_PICTURE_AVI_ENG ? 1 : 2;
+}
+
+// The offset of the top left pixel of the item clip of Avi00 in the 800x600 frame.
+// The scripts put Avi00 at another place in each world.
+extern "C" int vss_bridge_getShopAviOffset() {
+	iScreenElement *clip = aScrDisp && aScrDisp->curLocData
+							   ? (iScreenElement *)aScrDisp->curLocData->objList[ACI_MECHOS_AVI_ID]
+							   : NULL;
+	if (!clip || !clip->owner) {
+		return 0;
+	}
+	iScreenObject *object = (iScreenObject *)clip->owner;
+	return (object->PosY + clip->lY) * I_RES_X + object->PosX + clip->lX - iScreenOffs;
+}
+
+extern "C" void vss_bridge_setScaledAlign(int align) {
+	XGR_Obj.scaled_align = align;
+}
+
+// One line for each line of the info panel. A line without an own color starts with a tab:
+// InfoPanel::redraw draws its digits and $ signs in the select color, the rest in the unselect
+// color.
+extern "C" const char *vss_bridge_getInfoPanelText(int type) {
+	static std::string text;
+	text.clear();
+	InfoPanel *panel = aScrDisp ? aScrDisp->get_info_panel(type) : nullptr;
+	if (panel) {
+		iListElement *item = panel->items->first;
+		for (int index = 0; index < panel->items->Size; index++, item = item->next) {
+			if (index) {
+				text += '\n';
+			}
+			if (((InfoPanelItem *)item)->color == -1) {
+				text += '\t';
+			}
+			text += item->ID_ptr;
+		}
+	}
+	text = vangers::settings::cp866_to_utf8(text);
+	return text.c_str();
+}
+
+// One line for each item of the question menus, a subject line starts with a tab
+extern "C" const char *vss_bridge_getQuestions() {
+	static std::string text;
+	text.clear();
+	fncMenuSet *set = aScrDisp ? aScrDisp->qMenu : nullptr;
+	// SAFETY: fncMenuSet::finit deletes the menus and keeps qMenu, FMC_DATA_INIT tells that they
+	// exist
+	if (set && (set->flags & FMC_DATA_INIT)) {
+		fncMenu *menu = (fncMenu *)set->items->first;
+		for (int menuIndex = 0; menuIndex < set->items->Size;
+			menuIndex++, menu = (fncMenu *)menu->next) {
+			fncMenuItem *item = (fncMenuItem *)menu->items->first;
+			for (int itemIndex = 0; itemIndex < menu->items->Size;
+				itemIndex++, item = (fncMenuItem *)item->next) {
+				if (!text.empty()) {
+					text += '\n';
+				}
+				if (menu == set->qMenu) {
+					text += '\t';
+				}
+				text += item->name;
+			}
+		}
+	}
+	text = vangers::settings::cp866_to_utf8(text);
+	return text.c_str();
+}
+
+extern "C" int vss_bridge_getQuestionIndex() {
+	fncMenuSet *set = aScrDisp ? aScrDisp->qMenu : nullptr;
+	return set && (set->flags & FMC_DATA_INIT) ? set->qMenu->curFunction : -1;
+}
+
+extern "C" void vss_bridge_setQuestionIndex(int index) {
+	fncMenuSet *set = aScrDisp ? aScrDisp->qMenu : nullptr;
+	if (set && (set->flags & FMC_DATA_INIT) && set->qMenu->get_fnc_item(index)) {
+		set->qMenu->curFunction = index;
+		set->qMenu->init_curItem();
+		set->qMenu->init_redraw();
+		set->build();
+		set->set_redraw();
+	}
+}
+
+// Mirrors iQuantSecond and iKeyTrap (src/iscreen/iscr_fnc.cpp): false while the engine drops
+// the key and mouse presses for the current iScreen
+static bool screenTakesInput() {
+	return iScrDisp && iScrDisp->curScr && !iPause && !iScrDisp->ActiveEv &&
+		   !(iScrDisp->flags & (SD_EXIT | SD_INPUT_STRING | SD_LOCK_EVENTS));
+}
+
+// Mirrors the lock rule of iScreen::CheckScanCode (src/iscreen/iscreen.cpp): true when the
+// engine starts now the event that the script binds to a key of the named object.
+// shortcut: does not repeat the search of the object by scancode and the focus rule of the
+// Enter and Space keys; upgrade when two objects of one screen share a key of a panel button
+static bool objectTakesKeys(const char *name) {
+	iScreenObject *object =
+		screenTakesInput() ? (iScreenObject *)iScrDisp->curScr->get_object(name) : NULL;
+	return object && !(object->flags & OBJ_LOCKED);
+}
+
+// Mirrors aciAskQuestion (src/actint/ascr_fnc.cpp): true when the engine asks now the selected
+// subject of the question menu at the key of Button05
+extern "C" int vss_bridge_canAskQuestion() {
+	return aScrDisp && aScrDisp->get_info_panel(ACI_ANSWER_PANEL) && aScrDisp->qMenu &&
+		   (aScrDisp->qMenu->flags & FMC_DATA_INIT) && !aciEscaveDead && !aciEscaveEmpty &&
+		   objectTakesKeys("Button05");
+}
+
+extern "C" void vss_bridge_setQuestionMenuCloses(int enabled) {
+	aciQuestMenuCloses = enabled;
+}
+
+// The Text00 object of the current iScreen while it shows the story of a new game
+static iScreenObject *storyPage() {
+	return iScrDisp && iScrDisp->curScr && iScrDisp->curText
+			   ? (iScreenObject *)iScrDisp->curScr->get_object("Text00")
+			   : NULL;
+}
+
+// The story page on the current iScreen, as iTextData::copy put it there: the title with a
+// leading '\t', then one line for each paragraph. Empty when the iScreen shows no story.
+extern "C" const char *vss_bridge_getStoryText() {
+	static std::string text;
+	text.clear();
+	iScreenObject *page = storyPage();
+	if (!page) {
+		return "";
+	}
+	iStringElement *title = (iStringElement *)iScrDisp->curScr->get_object("TextTitle00");
+	if (title) {
+		text += '\t';
+		text += title->string;
+	}
+	bool paragraph = false;
+	iScreenElement *element = (iScreenElement *)page->ElementList->first;
+	for (int index = 0; index < page->ElementList->Size; index++) {
+		const char *line = element->type == I_STRING_ELEM ? ((iStringElement *)element)->string
+						   : element->type == I_S_STRING_ELEM
+							   ? ((iS_StringElement *)element)->string
+							   : "";
+		// The files hold lines cut for the 800x600 screen, an empty line ends a paragraph
+		bool empty = !line[strspn(line, " ")];
+		if (!empty) {
+			if (!text.empty()) {
+				text += paragraph ? ' ' : '\n';
+			}
+			text += line;
+		}
+		paragraph = !empty;
+		element = (iScreenElement *)element->next;
+	}
+	text = vangers::settings::cp866_to_utf8(text);
+	return text.c_str();
+}
+
+// 1 when iScreenDispatcher::copy_text_prev has no page to go back to from the current story page
+extern "C" int vss_bridge_isStoryFirstPage() {
+	iScreenObject *page = storyPage();
+	return page && iScrDisp->curText->curLine <= page->ElementList->Size &&
+		   iScrDisp->curText->ID <= (lang() != RUSSIAN ? iTEXT_ENG1_ID : iTEXT_RUS1_ID);
+}
+
+// The actions of the story screen that the engine accepts now, as bits: 1 previous page
+// (PrevText) or, on the first page, the main menu (event of the iScreen), 2 next page
+// (NextText), 4 start of the game (PlayBT)
+extern "C" int vss_bridge_getStoryActions() {
+	if (!storyPage()) {
+		return 0;
+	}
+	return ((vss_bridge_isStoryFirstPage() ? screenTakesInput() : objectTakesKeys("PrevText"))
+				   ? 1
+				   : 0) |
+		   (objectTakesKeys("NextText") ? 2 : 0) | (objectTakesKeys("PlayBT") ? 4 : 0);
 }
 
 // clang-format breaks the JavaScript in EM_JS bodies: `===` becomes `== =`.

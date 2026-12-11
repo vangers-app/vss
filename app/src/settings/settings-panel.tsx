@@ -5,6 +5,8 @@ import { BridgeContext } from "../mobile/bridge";
 import type { MapControlsKind } from "../mobile/map-frame";
 import {
     getControlsKind, setControlsKind,
+    getEscavePanel, setEscavePanel,
+    getEscaveSide, setEscaveSide,
     getRoadZoom, setRoadZoom,
     isCameraFollowEnabled, setCameraFollow,
     isMirroredEnabled, setMirrored,
@@ -73,6 +75,8 @@ function ControlsSection() {
     const bridge = useContext(BridgeContext);
     const [mirrored, setMirroredState] = useState<boolean>(isMirroredEnabled());
     const [cameraFollow, setCameraFollowState] = useState<boolean>(isCameraFollowEnabled());
+    const [escavePanel, setEscavePanelState] = useState<"auto" | "off">(getEscavePanel());
+    const [escaveSide, setEscaveSideState] = useState<"left" | "right">(getEscaveSide());
     const [roadZoom, setRoadZoomState] = useState<number>(getRoadZoom());
     const [controlsKind, setControlsKindState] = useState<MapControlsKind>(getControlsKind() ?? "way83+");
     const nativeLanguage = bridge?.native.language();
@@ -105,6 +109,30 @@ function ControlsSection() {
                         setMirrored(enabled);
                         setMirroredState(enabled);
                     }} />)}
+        </div>
+        <p class="mt-4 ml-4 text-lg text-shadow-sm">{t("escave_panel")}</p>
+        <div class="flex flex-row ml-4 mt-1">
+            {(["auto", "off"] as const).map((panel) =>
+                <SettingOption key={panel}
+                    label={t("panel_" + panel)}
+                    selected={escavePanel === panel}
+                    onSelect={() => {
+                        setEscavePanel(panel);
+                        setEscavePanelState(panel);
+                    }} />)}
+        </div>
+        <p class="mt-4 ml-4 text-lg text-shadow-sm">{t("escave_side")}</p>
+        <div class={"flex flex-row ml-4 mt-1" + (escavePanel === "auto" ? "" : " opacity-40")}>
+            {(["left", "right"] as const).map((side) =>
+                <SettingOption key={side}
+                    label={t("side_" + side)}
+                    selected={escaveSide === side}
+                    onSelect={escavePanel === "auto" ?
+                        () => {
+                            setEscaveSide(side);
+                            setEscaveSideState(side);
+                        } :
+                        undefined} />)}
         </div>
         <p class="mt-4 ml-4 text-lg text-shadow-sm">{t("follow_camera")}</p>
         <div class="flex flex-row ml-4 mt-1">

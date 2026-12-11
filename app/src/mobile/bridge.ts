@@ -17,6 +17,7 @@ export class Bridge {
     public pageWidth = 0;
     public pageHeight = 0;
     public scaledRenderer = false;
+    private scaledAlign: -1 | 0 | 1 = 0;
 
     public cellCount = 10;
     public cellSizeInPx = 0;
@@ -109,12 +110,29 @@ export class Bridge {
         }
         // SAFETY: in scaled mode the engine draws the 800x600 2D screen upscaled and
         // centered in the renderer (XGR_Screen::flip) and reads mouse positions as
-        // 800x600 coordinates, the same space the frames are cut in.
+        // 800x600 coordinates, the same space the frames are cut in. With scaledAlign
+        // the engine moves the screen from the window center to a window edge.
         const scale = this.rendererHeight / 600;
+        const letterboxScale = Math.min(window.innerWidth / this.rendererWidth,
+            window.innerHeight / this.rendererHeight);
         return {
-            x: (point.x - (this.rendererWidth - 800 * scale) / 2) / scale,
+            x: (point.x - (this.rendererWidth - 800 * scale) / 2 -
+                this.scaledAlign * (window.innerWidth / letterboxScale - 800 * scale) / 2) / scale,
             y: point.y / scale,
         };
+    }
+
+    // The width in page pixels of the scaled 800x600 screen, as XGR_Screen::flip draws it.
+    // SAFETY: the engine fits the renderer to the window only in the main menu, so after
+    // a later resize the screen does not fill the window height.
+    scaledScreenWidth() {
+        return this.rendererHeight * 4 / 3 *
+            Math.min(window.innerWidth / this.rendererWidth, window.innerHeight / this.rendererHeight);
+    }
+
+    setScaledAlign(align: -1 | 0 | 1) {
+        this.scaledAlign = align;
+        this.native.setScaledAlign(align);
     }
 
     log(...args: any[]) {

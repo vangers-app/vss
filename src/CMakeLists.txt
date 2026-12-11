@@ -225,7 +225,7 @@ IF(EMSCRIPTEN)
 		"-sEXPORT_ES6=1"
 		"-sNO_EXIT_RUNTIME=1"
 		"-sFORCE_FILESYSTEM=1"
-		"-sEXPORTED_FUNCTIONS=['_main','_malloc','_free','_vss_bridge_sendEvent','_vss_bridge_getLineT','_vss_bridge_getLineTSize','_vss_bridge_renderLine','_vss_bridge_hasShopItem','_vss_bridge_getShopItemInternalId','_vss_bridge_getShopItemType','_vss_bridge_getShopItemMechosName','_vss_bridge_toggleShopAvi','FS','GL']"
+		"-sEXPORTED_FUNCTIONS=['_main','_malloc','_free','_vss_bridge_sendEvent','_vss_bridge_getLineT','_vss_bridge_getLineTSize','_vss_bridge_renderLine','_vss_bridge_hasShopItem','_vss_bridge_getShopItemInternalId','_vss_bridge_getShopItemType','_vss_bridge_getShopItemMechosName','_vss_bridge_toggleShopAvi','_vss_bridge_getShopAvi','_vss_bridge_getShopAviOffset','_vss_bridge_setScaledAlign','_vss_bridge_getInfoPanelText','_vss_bridge_getQuestions','_vss_bridge_getQuestionIndex','_vss_bridge_setQuestionIndex','_vss_bridge_getStoryText','_vss_bridge_isStoryFirstPage','_vss_bridge_canAskQuestion','_vss_bridge_setQuestionMenuCloses','_vss_bridge_getStoryActions','FS','GL']"
 		"-sEXPORTED_RUNTIME_METHODS=['FS_createPath','FS_createDataFile','FS_cwd','FS_chdir','FS_writeFile','UTF8ToString','lengthBytesUTF8','stringToUTF8','callMain','run','OPFS']"
 		"-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=$OPFS"
 		"-sINITIAL_MEMORY=512MB"

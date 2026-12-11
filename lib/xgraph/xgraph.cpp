@@ -1017,8 +1017,9 @@ void XGR_Screen::flip() {
 		}
 
 		float scale = fmin((float)RealX / hdWidth, (float)RealY / hdHeight);
+		int align = is_scaled_renderer ? scaled_align : 0;
 		compositor->set_offset(
-			2 * ((float)RealX - hdWidth * scale) / 2 / RealX,
+			(1 + align) * ((float)RealX - hdWidth * scale) / RealX,
 			-2 * ((float)RealY - hdHeight * scale) / 2 / RealY
 		);
 		compositor->set_scale(scale * hdWidth / RealX, scale * hdHeight / RealY);
@@ -1027,7 +1028,7 @@ void XGR_Screen::flip() {
 			int new_width = screen_scale_y * 800;
 			renderer::Rect src_rect{0, 0, 800, 600};
 			renderer::Rect dst_rect{
-				.x = (xgrScreenSizeX - new_width) / 2,
+				.x = (1 + align) * (xgrScreenSizeX - new_width) / 2,
 				.y = 0,
 				.width = new_width,
 				.height = xgrScreenSizeY,

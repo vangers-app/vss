@@ -65,6 +65,11 @@ body,
     touch-action: initial !important;
 }
 
+/* A vertical scroll area: the browser scrolls it by touch, the text stays unselectable */
+.touch-scroll, .touch-scroll * {
+    touch-action: pan-y;
+}
+
 .credits {
     background: url(assets/credits.jpg);
     background-size: cover;

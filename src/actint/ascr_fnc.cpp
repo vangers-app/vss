@@ -522,6 +522,8 @@ int aciSpeechMode = 2;
 int aciBreathFlag = 0;
 int aciEscaveDead = 0;
 int aciEscaveEmpty = 0;
+// Set by the frontend: the question menu closes at a second EV_SHOW_QUESTS and after an answer
+int aciQuestMenuCloses = 0;
 aciML_EventSeq *aciSpeechSeq = NULL;
 aciCHTree *aciTreeData = NULL;
 
@@ -4122,6 +4124,11 @@ void aciBuildQuestList(void) {
 	if (aciEscaveDead || aciEscaveEmpty)
 		return;
 
+	if (aciQuestMenuCloses && aScrDisp->qMenu->flags & FMC_DATA_INIT) {
+		aciClearQuestMenu();
+		return;
+	}
+
 	fncMenuItem *itm;
 	fncMenu *m;
 
@@ -4229,6 +4236,8 @@ void aciAskQuestion(void) {
 		aciInitPanel(p, (unsigned char *)str);
 		p->set_redraw();
 	}
+	if (aciQuestMenuCloses)
+		aciClearQuestMenu();
 	aciStartSpeech();
 }
 

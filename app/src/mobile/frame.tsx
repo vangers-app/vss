@@ -194,7 +194,7 @@ function FrameWithBridge(props: { bridge: Bridge }) {
         default:
             return <div class="frame">
                 <BridgeContext.Provider value={bridge}>
-                    <EscaveControls setUiType={setUiType} />;
+                    <EscaveControls setUiType={setUiType} escave={uiType === "escave"} />;
                 </BridgeContext.Provider>
             </div>;
     }

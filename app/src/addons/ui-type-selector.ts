@@ -19,6 +19,9 @@ export function init() {
         }
 
         runtimeObjectId = payload.runtimeObjectId;
+        // SAFETY: an escave that ends on its shop screen sends no EV_DEACTIVATE_IINV,
+        // and the next escave starts on the advisor screen.
+        shop = false;
         updateUiType();
     });
 
@@ -147,12 +150,13 @@ function calculateUiType(): UIType {
         return "menu";
     }
 
-    if (runtimeObjectId !== RoadRuntimeObjId.RTO_GAME_QUANT_ID && shop) {
-        return "shop";
-    }
-
     if (runtimeObjectId === RoadRuntimeObjId.RTO_MAIN_MENU_ID) {
         return "main-menu";
+    }
+
+    if (runtimeObjectId === RoadRuntimeObjId.RTO_FIRST_ESCAVE_ID ||
+        runtimeObjectId === RoadRuntimeObjId.RTO_ESCAVE_ID) {
+        return shop ? "shop" : "escave";
     }
 
     return "default";

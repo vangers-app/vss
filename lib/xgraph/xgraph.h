@@ -138,6 +138,8 @@ struct XGR_Screen {
 	void set_is_scaled_renderer(bool is_scaled_renderer);
 	SDL_Window *get_window() const;
 	bool get_is_scaled_renderer() const;
+	// Where flip() puts the scaled 2D screen in the window: -1 left, 0 center, 1 right
+	int scaled_align = 0;
 	float get_screen_scale_x() const;
 	float get_screen_scale_y() const;
 

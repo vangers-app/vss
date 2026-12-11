@@ -35,6 +35,18 @@ type VssModule = {
     _vss_bridge_renderLine(line: number): void;
     _vss_bridge_sendEvent(code: number, data: number): void;
     _vss_bridge_toggleShopAvi(): void;
+    _vss_bridge_setScaledAlign(align: number): void;
+    _vss_bridge_getInfoPanelText(type: number): number;
+    _vss_bridge_getQuestions(): number;
+    _vss_bridge_getQuestionIndex(): number;
+    _vss_bridge_setQuestionIndex(index: number): void;
+    _vss_bridge_getShopAvi(): number;
+    _vss_bridge_getShopAviOffset(): number;
+    _vss_bridge_getStoryText(): number;
+    _vss_bridge_isStoryFirstPage(): number;
+    _vss_bridge_canAskQuestion(): number;
+    _vss_bridge_setQuestionMenuCloses(enabled: number): void;
+    _vss_bridge_getStoryActions(): number;
 };
 
 type Quant = {
@@ -352,6 +364,54 @@ class VssBrowser {
 
     toggleShopAvi() {
         this.Module._vss_bridge_toggleShopAvi();
+    }
+
+    setScaledAlign(align: number) {
+        this.Module._vss_bridge_setScaledAlign(align);
+    }
+
+    getInfoPanelText(type: number) {
+        return this.Module.UTF8ToString(this.Module._vss_bridge_getInfoPanelText(type));
+    }
+
+    getQuestions() {
+        return this.Module.UTF8ToString(this.Module._vss_bridge_getQuestions());
+    }
+
+    getQuestionIndex() {
+        return this.Module._vss_bridge_getQuestionIndex();
+    }
+
+    setQuestionIndex(index: number) {
+        this.Module._vss_bridge_setQuestionIndex(index);
+    }
+
+    getShopAvi() {
+        return this.Module._vss_bridge_getShopAvi();
+    }
+
+    getShopAviOffset() {
+        return this.Module._vss_bridge_getShopAviOffset();
+    }
+
+    getStoryText() {
+        return this.Module.UTF8ToString(this.Module._vss_bridge_getStoryText());
+    }
+
+    isStoryFirstPage() {
+        return this.Module._vss_bridge_isStoryFirstPage() !== 0;
+    }
+
+    canAskQuestion() {
+        return this.Module._vss_bridge_canAskQuestion() !== 0;
+    }
+
+    setQuestionMenuCloses(enabled: boolean) {
+        this.Module._vss_bridge_setQuestionMenuCloses(enabled ? 1 : 0);
+    }
+
+    getStoryActions() {
+        return this.Module._vss_bridge_getStoryActions();
     }
 
     private createBridge() {

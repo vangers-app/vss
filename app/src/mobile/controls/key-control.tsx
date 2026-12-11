@@ -67,6 +67,11 @@ export function keyDown(keyCode: number | number[], bridge: Bridge, repeat: bool
     };
 }
 
+export function tapKey(keyCode: number, bridge: Bridge) {
+    bridge.native.onKeyDown(keyCode, false);
+    setTimeout(() => bridge.native.onKeyUp(keyCode), 0);
+}
+
 export function keyUp(keyCode: number | number[], bridge: Bridge) {
     const keyCodes = typeof keyCode === "number" ? [keyCode] : keyCode;
     return () => {

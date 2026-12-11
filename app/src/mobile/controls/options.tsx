@@ -18,6 +18,22 @@ export function setMirrored(enabled: boolean) {
     localStorage.setItem("ui.mirrored", enabled ? "true" : "false");
 }
 
+export function getEscaveSide(): "left" | "right" {
+    return localStorage.getItem("ui.escave.side") === "right" ? "right" : "left";
+}
+
+export function setEscaveSide(side: "left" | "right") {
+    localStorage.setItem("ui.escave.side", side);
+}
+
+export function getEscavePanel(): "auto" | "off" {
+    return localStorage.getItem("ui.escave.panel") === "off" ? "off" : "auto";
+}
+
+export function setEscavePanel(panel: "auto" | "off") {
+    localStorage.setItem("ui.escave.panel", panel);
+}
+
 export function isCameraFollowEnabled() {
     return localStorage.getItem("ui.camera.follow") !== "false";
 }

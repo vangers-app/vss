@@ -202,6 +202,72 @@ class BrowserMobileApi implements Api {
         browser?.toggleShopAvi();
     }
 
+    setScaledAlign(align: -1 | 0 | 1): void {
+        global.__vssBrowser?.setScaledAlign(align);
+    }
+
+    getInfoPanelText(type: number): string {
+        return global.__vssBrowser?.getInfoPanelText(type) ?? "";
+    }
+
+    getQuestions(): string {
+        return global.__vssBrowser?.getQuestions() ?? "";
+    }
+
+    getQuestionIndex(): number {
+        return global.__vssBrowser?.getQuestionIndex() ?? -1;
+    }
+
+    setQuestionIndex(index: number): void {
+        global.__vssBrowser?.setQuestionIndex(index);
+    }
+
+    getShopAviOffset(): number {
+        return global.__vssBrowser?.getShopAviOffset() ?? 0;
+    }
+
+    getShopAvi(): number {
+        // SAFETY: the panels fail open. A wasm without a state export must not lock a screen:
+        // the shop keeps its description button (state 1), the story keeps all buttons (-1).
+        try {
+            return global.__vssBrowser?.getShopAvi() ?? 1;
+        } catch (e) {
+            return 1;
+        }
+    }
+
+    getStoryText(): string {
+        return global.__vssBrowser?.getStoryText() ?? "";
+    }
+
+    isStoryFirstPage(): boolean {
+        return global.__vssBrowser?.isStoryFirstPage() ?? false;
+    }
+
+    canAskQuestion(): boolean {
+        try {
+            return global.__vssBrowser?.canAskQuestion() ?? true;
+        } catch (e) {
+            return true;
+        }
+    }
+
+    setQuestionMenuCloses(enabled: boolean) {
+        try {
+            global.__vssBrowser?.setQuestionMenuCloses(enabled);
+        } catch (e) {
+            // an old wasm keeps the question menu of the engine open
+        }
+    }
+
+    getStoryActions(): number {
+        try {
+            return global.__vssBrowser?.getStoryActions() ?? -1;
+        } catch (e) {
+            return -1;
+        }
+    }
+
     requestToken(): void {
         (window as typeof window & {
             onTokenResolve?: (token: string) => void;
@@ -300,6 +366,20 @@ class BrowserMobileApi implements Api {
 
 const global = window as typeof window & {
     ui?: UiAddonBridge;
+    __vssBrowser?: {
+        setScaledAlign(align: number): void;
+        getInfoPanelText(type: number): string;
+        getQuestions(): string;
+        getQuestionIndex(): number;
+        setQuestionIndex(index: number): void;
+        getShopAvi(): number;
+        getShopAviOffset(): number;
+        getStoryText(): string;
+        isStoryFirstPage(): boolean;
+        canAskQuestion(): boolean;
+        setQuestionMenuCloses(enabled: boolean): void;
+        getStoryActions(): number;
+    };
 };
 
 let mobileApi: BrowserMobileApi | null = null;
