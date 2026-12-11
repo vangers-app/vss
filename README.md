@@ -62,6 +62,12 @@ Without the variable the app still builds, but **Download game data** reports
 
 Follow action build script `.github\workflows\tauri-release.yml`
 
+To test the mobile controls on the desktop, start the app with `VITE_MOBILE=1`:
+
+```sh
+VITE_MOBILE=1 yarn tauri dev
+```
+
 ## Mobile APP
 
 ### Android

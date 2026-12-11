@@ -26,7 +26,7 @@ function isMobile(): boolean {
     if (typeof window === "undefined") {
         return false;
     }
-    if (window.matchMedia?.("(pointer: coarse)").matches) {
+    if (import.meta.env.VITE_MOBILE === "1" || window.matchMedia?.("(pointer: coarse)").matches) {
         return true;
     }
     return /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
