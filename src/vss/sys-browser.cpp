@@ -34,7 +34,6 @@ extern int iEvLineID;
 extern int iPause;
 extern int aciEscaveDead;
 extern int aciEscaveEmpty;
-extern int aciQuestMenuCloses;
 extern int aciCurAviIndex;
 extern void LINE_render(int y);
 
@@ -112,10 +111,6 @@ extern "C" int vss_bridge_getShopAviOffset() {
 	}
 	iScreenObject *object = (iScreenObject *)clip->owner;
 	return (object->PosY + clip->lY) * I_RES_X + object->PosX + clip->lX - iScreenOffs;
-}
-
-extern "C" void vss_bridge_setScaledAlign(int align) {
-	XGR_Obj.scaled_align = align;
 }
 
 // One line for each line of the info panel. A line without an own color starts with a tab:
@@ -208,10 +203,6 @@ extern "C" int vss_bridge_canAskQuestion() {
 	return aScrDisp && aScrDisp->get_info_panel(ACI_ANSWER_PANEL) && aScrDisp->qMenu &&
 		   (aScrDisp->qMenu->flags & FMC_DATA_INIT) && !aciEscaveDead && !aciEscaveEmpty &&
 		   objectTakesKeys("Button05");
-}
-
-extern "C" void vss_bridge_setQuestionMenuCloses(int enabled) {
-	aciQuestMenuCloses = enabled;
 }
 
 // The Text00 object of the current iScreen while it shows the story of a new game
@@ -577,6 +568,31 @@ void sys_frameQuant(void *frame, int width, int height, int bpp) {
 		.prop("height", height)
 		.prop("bpp", bpp)
 		.send();
+}
+
+// Where the scaled 2D screen goes in the window: -1 left, 0 center, 1 right.
+// The sizes let a listener find the free width: the renderer fits the window with one scale.
+int sys_scaledScreenQuant(
+	int windowWidth,
+	int windowHeight,
+	int rendererWidth,
+	int rendererHeight,
+	int screenWidth
+) {
+	return sys()
+		.quant(SCALED_SCREEN_QUANT)
+		.prop("windowWidth", windowWidth)
+		.prop("windowHeight", windowHeight)
+		.prop("rendererWidth", rendererWidth)
+		.prop("rendererHeight", rendererHeight)
+		.prop("screenWidth", screenWidth)
+		.send()
+		.getInt("align", 0);
+}
+
+// True when the engine must close the open question menu
+bool sys_questionMenuQuant() {
+	return sys().quant(QUESTION_MENU_QUANT).send().getBool("close", false);
 }
 
 extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags) {

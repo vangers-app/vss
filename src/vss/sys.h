@@ -107,6 +107,14 @@ extern void sys_tickQuant();
 extern void sys_runtimeObjectQuant(int runtimeObjectId);
 extern void sys_scaledRendererQuant(int enabled);
 extern void sys_frameQuant(void *frame, int width, int height, int bpp);
+extern int sys_scaledScreenQuant(
+	int windowWidth,
+	int windowHeight,
+	int rendererWidth,
+	int rendererHeight,
+	int screenWidth
+);
+extern bool sys_questionMenuQuant();
 extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags);
 
 #endif // VANGERS_SYS_H

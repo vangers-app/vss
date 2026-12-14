@@ -24,6 +24,8 @@ export interface VssQuantMap {
     "redraw_end": [void, void],
     "network_state": [VssNetworkState, void],
     "screen_exit": [VssScreenExitQuant, void],
+    "scaled_screen": [VssScaledScreenQuant, VssScaledScreenQuantResult],
+    "question_menu": [void, VssQuestionMenuQuantResult],
 }
 
 export interface VssRuntimeObjectQuant {
@@ -32,6 +34,27 @@ export interface VssRuntimeObjectQuant {
 
 export interface VssScaledRendererQuant {
     enabled: boolean,
+}
+
+// Each frame of the scaled 2D screen. The renderer fits the window with one scale,
+// and the 2D screen is screenWidth renderer pixels wide.
+export interface VssScaledScreenQuant {
+    windowWidth: number,
+    windowHeight: number,
+    rendererWidth: number,
+    rendererHeight: number,
+    screenWidth: number,
+}
+
+export interface VssScaledScreenQuantResult {
+    // Where the engine draws the 2D screen: -1 left edge of the window, 0 center, 1 right edge
+    align?: number,
+}
+
+// A question was asked, or the questions were requested again while the question menu is open
+export interface VssQuestionMenuQuantResult {
+    // The engine closes the question menu
+    close?: boolean,
 }
 
 export interface VssOptionQuant {
@@ -211,6 +234,17 @@ class Vss {
     getShopItem = () => this.bridge().getShopItem();
     renderLine = (line: number) => this.bridge().renderLine(line);
     getLineT = (line: number) => this.bridge().getLineT(line);
+    toggleShopAvi = () => this.bridge().toggleShopAvi();
+    getShopAvi = () => this.bridge().getShopAvi();
+    getShopAviOffset = () => this.bridge().getShopAviOffset();
+    getInfoPanelText = (type: number) => this.bridge().getInfoPanelText(type);
+    getQuestions = () => this.bridge().getQuestions();
+    getQuestionIndex = () => this.bridge().getQuestionIndex();
+    setQuestionIndex = (index: number) => this.bridge().setQuestionIndex(index);
+    canAskQuestion = () => this.bridge().canAskQuestion();
+    getStoryText = () => this.bridge().getStoryText();
+    isStoryFirstPage = () => this.bridge().isStoryFirstPage();
+    getStoryActions = () => this.bridge().getStoryActions();
 
     addQuantListener<K extends VssQuantName>(quant: K, listener: VssQuantListener<K>) {
         if (this.quantListeners[quant] === undefined) {
@@ -327,6 +361,18 @@ interface VssNative {
     getLineT(line: number): Uint8Array;
     toBase64(data: Uint8Array): string;
     getShopItem(): MechosShopItem;
+    toggleShopAvi(): void;
+    getShopAvi(): number;
+    getShopAviOffset(): number;
+    // Text of an iScreen info panel, type is an ACI_*_PANEL id of the engine
+    getInfoPanelText(type: number): string;
+    getQuestions(): string;
+    getQuestionIndex(): number;
+    setQuestionIndex(index: number): void;
+    canAskQuestion(): boolean;
+    getStoryText(): string;
+    isStoryFirstPage(): boolean;
+    getStoryActions(): number;
 }
 
 // == in game definitions

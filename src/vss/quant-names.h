@@ -25,6 +25,8 @@ constexpr const char *CHECK_XY_QUANT = "check_xy";
 constexpr const char *REDRAW_END_QUANT = "redraw_end";
 constexpr const char *NETWORK_STATE_QUANT = "network_state";
 constexpr const char *SCREEN_EXIT_QUANT = "screen_exit";
+constexpr const char *SCALED_SCREEN_QUANT = "scaled_screen";
+constexpr const char *QUESTION_MENU_QUANT = "question_menu";
 } // namespace vss
 
 #endif // VANGERS_QUANT_NAMES_H

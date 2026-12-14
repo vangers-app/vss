@@ -1,12 +1,13 @@
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { BridgeContext } from "../bridge";
 import { UIType } from "../api";
+import type { SidePanelState } from "../../addons/side-panel";
 import { CalendarButton, InappOpen, Lang, QuestionButton, SizeToggle, Telegram, TextInput } from "./keys";
 import { tapKey } from "./key-control";
 import { bindMouseControl } from "./mouse";
 import { t } from "../i18n";
 import { ScanCode } from "./sdl-scancodes";
-import { PanelButton, panelParagraphStyle, PanelScroll, PanelTitle, SidePanel, useSidePanel } from "./side-panel";
+import { PanelButton, panelParagraphStyle, PanelScroll, PanelTitle, SidePanel } from "./side-panel";
 import forwardUrl from "../../assets/down.png";
 import backUrl from "../../assets/up.png";
 import startUrl from "../../assets/check.png";
@@ -20,14 +21,13 @@ export function DefaultControls(props: {
     showSocial: boolean,
     showTextInput: boolean,
     showNetworkCalendar: boolean,
+    panel: SidePanelState | null,
 }) {
     const bridge = useContext(BridgeContext);
     const rootRef = useRef<HTMLDivElement>(null);
 
     const [showDebugInfo, setShowDebugInfo] = useState<boolean>(false);
     const [networkGamesCount, setNetworkGamesCount] = useState<number>(0);
-    const [story, setStory] = useState<string>("");
-    const panel = useSidePanel(story.length > 0);
 
     useEffect(() => {
         if (rootRef === null || rootRef.current === null) {
@@ -45,17 +45,9 @@ export function DefaultControls(props: {
         }
     }, [props.showNetworkCalendar]);
 
-    useEffect(() => {
-        let frame = requestAnimationFrame(function update() {
-            setStory(bridge.native.getStoryText());
-            frame = requestAnimationFrame(update);
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [bridge]);
-
-    if (panel.width > 0) {
+    if (props.panel !== null) {
         return <div ref={rootRef} class="w-full h-full">
-            <StoryPanel side={panel.side} width={panel.width} story={story} />
+            <StoryPanel panel={props.panel} />
         </div>;
     }
 
@@ -89,31 +81,23 @@ export function DefaultControls(props: {
     </div>;
 }
 
-function StoryPanel(props: { side: "left" | "right", width: number, story: string }) {
+function StoryPanel(props: { panel: SidePanelState }) {
     const bridge = useContext(BridgeContext);
-    const [actions, setActions] = useState<number>(-1);
+    const { text, storyFirstPage, storyActions: actions } = props.panel;
 
-    useEffect(() => {
-        let frame = requestAnimationFrame(function update() {
-            setActions(bridge.native.getStoryActions());
-            frame = requestAnimationFrame(update);
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [bridge]);
-
-    return <SidePanel side={props.side} width={props.width}
+    return <SidePanel panel={props.panel}
         buttons={<>
             <PanelButton label={t("back")} image={backUrl} rotate={-90} disabled={(actions & 1) === 0}
                 // The engine has no page before the first one, the panel leaves the story there.
-                onSelect={() => tapKey(bridge.native.isStoryFirstPage() ?
+                onSelect={() => tapKey(storyFirstPage ?
                     ScanCode.SDL_SCANCODE_ESCAPE : ScanCode.SDL_SCANCODE_LEFT, bridge)} />
             <PanelButton label={t("forward")} image={forwardUrl} rotate={-90} disabled={(actions & 2) === 0}
                 onSelect={() => tapKey(ScanCode.SDL_SCANCODE_RIGHT, bridge)} />
             <PanelButton label={t("start")} image={startUrl} disabled={(actions & 4) === 0}
                 onSelect={() => tapKey(ScanCode.SDL_SCANCODE_SPACE, bridge)} />
         </>}>
-        <PanelScroll key={props.story} center>
-            {props.story.split("\n").map((line) => line[0] === "\t" ?
+        <PanelScroll key={text} center>
+            {text.split("\n").map((line) => line[0] === "\t" ?
                 <PanelTitle label={line.substring(1)} /> :
                 <p style={panelParagraphStyle}>{line}</p>)}
         </PanelScroll>

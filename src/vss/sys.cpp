@@ -102,6 +102,31 @@ void sys_frameQuant(void *frame, int width, int height, int bpp) {
 		.send();
 }
 
+// Where the scaled 2D screen goes in the window: -1 left, 0 center, 1 right.
+// The sizes let a listener find the free width: the renderer fits the window with one scale.
+int sys_scaledScreenQuant(
+	int windowWidth,
+	int windowHeight,
+	int rendererWidth,
+	int rendererHeight,
+	int screenWidth
+) {
+	return sys()
+		.quant(SCALED_SCREEN_QUANT)
+		.prop("windowWidth", windowWidth)
+		.prop("windowHeight", windowHeight)
+		.prop("rendererWidth", rendererWidth)
+		.prop("rendererHeight", rendererHeight)
+		.prop("screenWidth", screenWidth)
+		.send()
+		.getInt("align", 0);
+}
+
+// True when the engine must close the open question menu
+bool sys_questionMenuQuant() {
+	return sys().quant(QUESTION_MENU_QUANT).send().getBool("close", false);
+}
+
 extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags) {
 	auto result =
 		sys().quant(FILE_OPEN_QUANT).prop("file", file).prop("flags", (duk_int_t)flags).send();

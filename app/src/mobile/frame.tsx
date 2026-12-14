@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Bridge, BridgeContext } from "./bridge";
 import { DefaultControls } from "./controls/default-controls";
 import { Api, UIType } from "./api";
+import type { SidePanelState } from "../addons/side-panel";
 import { PauseFrame } from "./way83/pause-frame";
 import {
     isMirroredEnabled, setMirrored as setMirroredEnabled,
@@ -38,6 +39,7 @@ export function Frame(props: { mobileApi: Api }) {
 }
 
 let prevUiType: UIType = "main-menu";
+const panelUiType: { [kind: string]: UIType } = { advisor: "escave", shop: "shop", story: "main-menu" };
 
 function FrameWithBridge(props: { bridge: Bridge }) {
     const bridge = props.bridge;
@@ -46,6 +48,7 @@ function FrameWithBridge(props: { bridge: Bridge }) {
     const [uiType, _setUiType] =
         useState<UIType>("main-menu");
     const [network, setNetwork] = useState<boolean>(false);
+    const [sidePanel, setSidePanel] = useState<SidePanelState | null>(bridge.sidePanel);
     const [controlsKind, _setControlsKind] =
         useState<MapControlsKind | null>(getControlsKind());
 
@@ -118,6 +121,21 @@ function FrameWithBridge(props: { bridge: Bridge }) {
         };
     }, [bridge, setPortrait, setUiType]);
 
+    useEffect(() => {
+        let timeout: number | undefined = undefined;
+        bridge.onSidePanel = (panel) => {
+            clearTimeout(timeout);
+            if (panel.kind !== "none") {
+                setSidePanel(panel);
+                return;
+            }
+            // SAFETY: the panel leaves as late as the ui type changes (32 ms above), so the
+            // on-screen buttons of the old ui type do not show between the panel and the next ui.
+            timeout = setTimeout(() => setSidePanel(panel), 32);
+        };
+        return () => clearTimeout(timeout);
+    }, [bridge]);
+
     if (controlsKind === null) {
         return <div class="frame">
             <BridgeContext.Provider value={bridge}>
@@ -126,7 +144,10 @@ function FrameWithBridge(props: { bridge: Bridge }) {
         </div>;
     }
 
-    switch (uiType) {
+    // A panel selects its frame at once: the addon sends it in the frame in which
+    // the engine moves the 2D screen, and the ui type changes 32 ms later.
+    const panel = sidePanel !== null && sidePanel.kind !== "none" ? sidePanel : null;
+    switch (panel === null ? uiType : panelUiType[panel.kind]) {
         case "menu":
         case "way83-text":
         case "way83+":
@@ -146,7 +167,7 @@ function FrameWithBridge(props: { bridge: Bridge }) {
         case "shop":
             return <div class="frame">
                 <BridgeContext.Provider value={bridge}>
-                    <ShopFrame setUiType={setUiType} />
+                    <ShopFrame setUiType={setUiType} panel={panel} />
                 </BridgeContext.Provider>
             </div>;
 
@@ -187,6 +208,7 @@ function FrameWithBridge(props: { bridge: Bridge }) {
                         showSizeToggle={!network}
                         setUiType={setUiType}
                         showSocial={true}
+                        panel={panel}
                         showNetworkCalendar={bridge.native.login().length > 0} />;
                 </BridgeContext.Provider>
             </div>;
@@ -194,7 +216,7 @@ function FrameWithBridge(props: { bridge: Bridge }) {
         default:
             return <div class="frame">
                 <BridgeContext.Provider value={bridge}>
-                    <EscaveControls setUiType={setUiType} escave={uiType === "escave"} />;
+                    <EscaveControls setUiType={setUiType} panel={panel} />;
                 </BridgeContext.Provider>
             </div>;
     }

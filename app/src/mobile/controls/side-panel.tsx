@@ -1,77 +1,44 @@
 import { ComponentChildren } from "preact";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { Bridge, BridgeContext } from "../bridge";
-import { getEscavePanel, getEscaveSide } from "./options";
+import { useRef, useState } from "preact/hooks";
+import type { SidePanelState } from "../../addons/side-panel";
 import backgroundUrl from "../../assets/button-back.png";
 
 const orange = "#f0680c";
 const yellow = "#ece800";
 const minTouchSize = "44px";
 
-// The width of the side panel, 0 when the user turned the panels off or the window has no room
-function freeWidth(bridge: Bridge) {
-    const width = window.innerWidth - bridge.scaledScreenWidth();
-    return getEscavePanel() === "auto" && width >= window.innerHeight / 2 ? width : 0;
-}
-
-// Moves the scaled 2D screen to the configured side while active.
-// The returned width is 0 when the window has no room for the panel.
-export function useSidePanel(active: boolean) {
-    const bridge = useContext(BridgeContext);
-    const [width, setWidth] = useState<number>(() => freeWidth(bridge));
-    const side = getEscaveSide();
-    const panel = active && width > 0;
-
-    // The engine changes the renderer size after the resize event of the window,
-    // so the width follows the drawn screen each frame.
-    useEffect(() => {
-        let frame = requestAnimationFrame(function update() {
-            setWidth(freeWidth(bridge));
-            frame = requestAnimationFrame(update);
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [bridge]);
-
-    // SAFETY: a layout effect, so that the screen does not jump to the center
-    // for a frame when the panel of one screen replaces the panel of another.
-    useLayoutEffect(() => {
-        if (!panel) {
-            return;
-        }
-
-        bridge.setScaledAlign(side === "left" ? -1 : 1);
-        return () => bridge.setScaledAlign(0);
-    }, [bridge, panel, side]);
-
-    return { side, width: panel ? width : 0 };
+// The size of the panel in CSS pixels. The addon gives the sizes in pixels of the engine window.
+export function panelSize(panel: SidePanelState) {
+    const scale = window.innerWidth / panel.windowWidth;
+    return { width: panel.width * scale, height: panel.windowHeight * scale };
 }
 
 // The design is a 277 px panel with 20 px text, so the panel is 13.85 em wide at every size.
 // The height bound keeps the three buttons of the story panel inside a very wide window.
-function panelFontSize(width: number) {
-    return Math.min(width / 13.85, window.innerHeight / 12);
+function panelFontSize(size: { width: number, height: number }) {
+    return Math.min(size.width / 13.85, size.height / 12);
 }
 
 export function SidePanel(props: {
-    side: "left" | "right",
-    width: number,
+    panel: SidePanelState,
     buttons: ComponentChildren,
     // Puts the buttons below the content, at the right edge of the panel
     buttonsBelow?: boolean,
     children: ComponentChildren,
 }) {
-    const row = props.side === "left";
+    const row = props.panel.align === -1;
+    const size = panelSize(props.panel);
     return <div class="absolute top-0 bottom-0 flex"
         style={{
-            [props.side === "left" ? "right" : "left"]: 0,
-            width: props.width + "px",
+            [row ? "right" : "left"]: 0,
+            width: size.width + "px",
             flexDirection: props.buttonsBelow ? "column" : row ? "row" : "row-reverse",
             gap: "0.4em",
             padding: props.buttonsBelow ? "0.4em 0.3em" :
                 row ? "0.4em 0.3em 0.4em 0.7em" : "0.4em 0.7em 0.4em 0.3em",
             background: "#000",
             color: yellow,
-            fontSize: panelFontSize(props.width) + "px",
+            fontSize: panelFontSize(size) + "px",
             lineHeight: 1.3,
         }}>
         <div class="flex-1 min-w-0 min-h-0 flex flex-col">{props.children}</div>
@@ -84,10 +51,10 @@ export function SidePanel(props: {
 
 // The width of the largest picture with the given aspect ratio that fits a panel with buttonsBelow.
 // SAFETY: the numbers repeat the paddings and the gap of SidePanel and the size of PanelButton.
-export function panelPictureWidth(panelWidth: number, aspect: number) {
-    const fontSize = panelFontSize(panelWidth);
+export function panelPictureWidth(size: { width: number, height: number }, aspect: number) {
+    const fontSize = panelFontSize(size);
     const buttonHeight = Math.max(44, 2.6 * fontSize) + 0.71 * fontSize;
-    return Math.min(panelWidth - 0.6 * fontSize, (window.innerHeight - 1.2 * fontSize - buttonHeight) * aspect);
+    return Math.min(size.width - 0.6 * fontSize, (size.height - 1.2 * fontSize - buttonHeight) * aspect);
 }
 
 // A scroll area of the panel. Without maxHeight it takes the free height.

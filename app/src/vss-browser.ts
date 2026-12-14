@@ -9,6 +9,7 @@ import * as vssFullscreenGame from "./addons/vss-fullscreen-game";
 import * as appExit from "./addons/app-exit";
 import * as desktopControlsOverlay from "./addons/desktop-controls-overlay";
 import * as classicRacingCamera from "./addons/classic-racing-camera";
+import * as sidePanel from "./addons/side-panel";
 import { isAddonEnabled, readInventoryItems } from "./inventory/storage";
 import vss, { FileOpenFlags } from "./addons/vss";
 import { getModAddons, getModFolders } from "./mods";
@@ -35,7 +36,6 @@ type VssModule = {
     _vss_bridge_renderLine(line: number): void;
     _vss_bridge_sendEvent(code: number, data: number): void;
     _vss_bridge_toggleShopAvi(): void;
-    _vss_bridge_setScaledAlign(align: number): void;
     _vss_bridge_getInfoPanelText(type: number): number;
     _vss_bridge_getQuestions(): number;
     _vss_bridge_getQuestionIndex(): number;
@@ -45,7 +45,6 @@ type VssModule = {
     _vss_bridge_getStoryText(): number;
     _vss_bridge_isStoryFirstPage(): number;
     _vss_bridge_canAskQuestion(): number;
-    _vss_bridge_setQuestionMenuCloses(enabled: number): void;
     _vss_bridge_getStoryActions(): number;
 };
 
@@ -163,6 +162,7 @@ type UiAdapter = {
     sendObject(payload: Record<string, unknown>): void;
     log(message: string): void;
     localStorageUpdates(): string[];
+    actions(name: string): string[];
     registerFramesData(...frames: Uint8Array[]): void;
     lockFrames(): void;
     unlockFrames(): void;
@@ -180,6 +180,7 @@ const addonManifest: AddonManifest[] = [
     { id: "ui-options", scope: "mobile", defaultEnabled: true, loader: () => uiOptions.init() },
     { id: "vss-default-options", scope: "global", defaultEnabled: true, loader: () => vssDefaultOptions.init() },
     { id: "ui-type-selector", scope: "global", defaultEnabled: true, loader: () => uiTypeSelector.init() },
+    { id: "side-panel", scope: "mobile", defaultEnabled: true, loader: () => sidePanel.init() },
     { id: "vss-fullscreen-game", scope: "global", defaultEnabled: true, loader: () => vssFullscreenGame.init() },
     { id: "app-exit", scope: "global", defaultEnabled: true, loader: () => appExit.init() },
     { id: "desktop-controls-overlay", scope: "global", defaultEnabled: true, loader: () => desktopControlsOverlay.init() },
@@ -362,58 +363,6 @@ class VssBrowser {
         delete this.results[id];
     }
 
-    toggleShopAvi() {
-        this.Module._vss_bridge_toggleShopAvi();
-    }
-
-    setScaledAlign(align: number) {
-        this.Module._vss_bridge_setScaledAlign(align);
-    }
-
-    getInfoPanelText(type: number) {
-        return this.Module.UTF8ToString(this.Module._vss_bridge_getInfoPanelText(type));
-    }
-
-    getQuestions() {
-        return this.Module.UTF8ToString(this.Module._vss_bridge_getQuestions());
-    }
-
-    getQuestionIndex() {
-        return this.Module._vss_bridge_getQuestionIndex();
-    }
-
-    setQuestionIndex(index: number) {
-        this.Module._vss_bridge_setQuestionIndex(index);
-    }
-
-    getShopAvi() {
-        return this.Module._vss_bridge_getShopAvi();
-    }
-
-    getShopAviOffset() {
-        return this.Module._vss_bridge_getShopAviOffset();
-    }
-
-    getStoryText() {
-        return this.Module.UTF8ToString(this.Module._vss_bridge_getStoryText());
-    }
-
-    isStoryFirstPage() {
-        return this.Module._vss_bridge_isStoryFirstPage() !== 0;
-    }
-
-    canAskQuestion() {
-        return this.Module._vss_bridge_canAskQuestion() !== 0;
-    }
-
-    setQuestionMenuCloses(enabled: boolean) {
-        this.Module._vss_bridge_setQuestionMenuCloses(enabled ? 1 : 0);
-    }
-
-    getStoryActions() {
-        return this.Module._vss_bridge_getStoryActions();
-    }
-
     private createBridge() {
         return {
             fatal: (msg: string) => {
@@ -474,6 +423,18 @@ class VssBrowser {
                     type: this.Module._vss_bridge_getShopItemType(),
                 };
             },
+            toggleShopAvi: () => this.Module._vss_bridge_toggleShopAvi(),
+            getShopAvi: () => this.Module._vss_bridge_getShopAvi(),
+            getShopAviOffset: () => this.Module._vss_bridge_getShopAviOffset(),
+            getInfoPanelText: (type: number) =>
+                this.Module.UTF8ToString(this.Module._vss_bridge_getInfoPanelText(type)),
+            getQuestions: () => this.Module.UTF8ToString(this.Module._vss_bridge_getQuestions()),
+            getQuestionIndex: () => this.Module._vss_bridge_getQuestionIndex(),
+            setQuestionIndex: (index: number) => this.Module._vss_bridge_setQuestionIndex(index),
+            canAskQuestion: () => this.Module._vss_bridge_canAskQuestion() !== 0,
+            getStoryText: () => this.Module.UTF8ToString(this.Module._vss_bridge_getStoryText()),
+            isStoryFirstPage: () => this.Module._vss_bridge_isStoryFirstPage() !== 0,
+            getStoryActions: () => this.Module._vss_bridge_getStoryActions(),
         };
     }
 
@@ -530,6 +491,7 @@ function createDesktopUiAdapter(): UiAdapter {
         log: () => {
         },
         localStorageUpdates: () => [],
+        actions: () => [],
         registerFramesData: () => {
         },
         lockFrames: () => {

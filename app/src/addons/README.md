@@ -23,6 +23,34 @@ Supported quants and their payload/result types are defined by `VssQuantMap` in
 attached to the same quant; results are merged (later listener wins), and Promises are
 accumulated so a listener can resolve a file/value asynchronously.
 
+## The `ui` object
+
+An addon talks to the interface (the mobile layer, or the desktop page) through
+[`ui.ts`](./ui.ts). The engine does not take part.
+
+- **Addon → interface.** `ui.sendObject({ type, ... })` sends an event. The mobile layer
+  gets it in `Bridge.onEvent` (`../mobile/bridge.ts`), the desktop page as the DOM event
+  `vss-ui-event`.
+- **Interface → addon, settings.** The interface calls `Api.setStorageItem(key, value)`.
+  The value stays in `localStorage`, and the addon `ui-options` copies each update into
+  `state().storage` in the `tick` quant. Use it for a value that must survive a restart.
+- **Interface → addon, actions.** The interface calls `Api.sendAction(name, value)`
+  (`../mobile/api.ts`) for a thing that the user does once, such as a tap on a list item.
+  The addon takes the queued values with `ui.actions(name)` inside one of its quant
+  listeners. The call returns the values in the order of the taps and removes them from
+  the queue. Nothing is stored, and no action is replaced by a later one. An addon that
+  must not run an old action on a later screen takes and drops the queue when its screen ends. By
+  convention `name` is the id of the addon. An addon runs only inside quants, so an action
+  reaches it in the next quant in which it calls `ui.actions`. On the desktop page
+  `ui.actions` returns an empty list.
+
+  ```ts
+  // interface
+  bridge.native.sendAction("side-panel", "info");
+  // addon, inside a quant listener
+  ui.actions("side-panel").forEach(act);
+  ```
+
 ## Two classes of mods
 
 ### 1. Built-in addons (hardcoded in this folder)

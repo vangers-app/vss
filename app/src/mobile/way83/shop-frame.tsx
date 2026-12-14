@@ -6,23 +6,26 @@ import { QuestionButton, ZoomButton } from "../controls/keys";
 import { bindFrameMouseControl, bindMouseControl } from "../controls/mouse";
 import { fromHex } from "../../encoder";
 import { UIType } from "../api";
+import type { SidePanelState } from "../../addons/side-panel";
 import { t } from "../i18n";
 import {
-    PanelButton, PanelScroll, PanelValueLine, SidePanel, panelPictureWidth, useSidePanel,
+    PanelButton, PanelScroll, PanelValueLine, SidePanel, panelPictureWidth, panelSize,
 } from "../controls/side-panel";
 import infoUrl from "../../assets/question.png";
 
-// ACI_PRICE_PANEL in src/actint/a_consts.h
-const pricePanel = 3;
-
 const aspect = shopZoom.width / shopZoom.height;
 
-export function ShopFrame(props: { setUiType: (uiType: UIType) => void}) {
+export function ShopFrame(props: {
+    setUiType: (uiType: UIType) => void,
+    panel: SidePanelState | null,
+}) {
     const bridge = useContext(BridgeContext);
     const rootRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [zoomed, setZoomed] = useState<boolean>(false);
-    const panel = useSidePanel(true);
+    // The canvas loop below outlives a render, so it reads the last panel state from here
+    const panelRef = useRef(props.panel);
+    panelRef.current = props.panel;
 
     useEffect(() => {
         if (canvasRef === null || canvasRef.current === null) {
@@ -33,10 +36,10 @@ export function ShopFrame(props: { setUiType: (uiType: UIType) => void}) {
         const canvas = canvasRef.current;
         // The part of the 800x600 screen that the canvas shows: the item clip in the side panel
         function view() {
-            if (panel.width === 0) {
+            if (panelRef.current === null) {
                 return shopZoom;
             }
-            const offset = bridge.native.getShopAviOffset();
+            const offset = panelRef.current.shopAviOffset;
             return { left: offset % 800, top: Math.floor(offset / 800), ...shopClip };
         }
         canvas.width = view().width;
@@ -68,7 +71,7 @@ export function ShopFrame(props: { setUiType: (uiType: UIType) => void}) {
             live = false;
             unbind();
         };
-    }, [bridge, canvasRef, panel.width > 0]);
+    }, [bridge, canvasRef, props.panel !== null]);
 
     useEffect(() => {
         if (rootRef === null || rootRef.current === null) {
@@ -78,9 +81,9 @@ export function ShopFrame(props: { setUiType: (uiType: UIType) => void}) {
         return bindMouseControl(rootRef.current, bridge);
     }, [bridge, rootRef]);
 
-    if (panel.width > 0) {
+    if (props.panel !== null) {
         return <div class="w-full h-full" ref={rootRef}>
-            <ShopPanel side={panel.side} width={panel.width} canvasRef={canvasRef} />
+            <ShopPanel panel={props.panel} canvasRef={canvasRef} />
         </div>;
     }
 
@@ -96,7 +99,7 @@ export function ShopFrame(props: { setUiType: (uiType: UIType) => void}) {
                 height: canvasHeight + "px",
             }}></canvas>
         <QuestionButton
-            onButtonUp={() => bridge.native.toggleShopAvi()}
+            onButtonUp={() => bridge.native.sendAction("side-panel", "info")}
             class="absolute cl-0 cb-2" />
         <ZoomButton
             onButtonUp={() => setZoomed( !zoomed)}
@@ -106,34 +109,23 @@ export function ShopFrame(props: { setUiType: (uiType: UIType) => void}) {
 }
 
 function ShopPanel(props: {
-    side: "left" | "right",
-    width: number,
+    panel: SidePanelState,
     canvasRef: RefObject<HTMLCanvasElement>,
 }) {
     const bridge = useContext(BridgeContext);
-    const [text, setText] = useState<string>("");
-    // The states of vss_bridge_getShopAvi in src/vss/sys-browser.cpp
-    const [avi, setAvi] = useState<number>(1);
-
-    useEffect(() => {
-        let frame = requestAnimationFrame(function update() {
-            setText(bridge.native.getInfoPanelText(pricePanel));
-            setAvi(bridge.native.getShopAvi());
-            frame = requestAnimationFrame(update);
-        });
-        return () => cancelAnimationFrame(frame);
-    }, [bridge]);
-
-    const pictureWidth = panelPictureWidth(props.width, shopClip.width / shopClip.height);
+    const { text, shopAvi: avi } = props.panel;
+    const size = panelSize(props.panel);
+    const pictureWidth = panelPictureWidth(size, shopClip.width / shopClip.height);
     // The panel shows the clip with the description text only when it is at least 1.25 times
     // larger than on the 2D screen. The button still switches the clip on the 2D screen.
-    const zoom = avi === 2 && pictureWidth / shopClip.width >= 1.25 * bridge.scaledScreenWidth() / 800;
-    return <SidePanel side={props.side} width={props.width} buttonsBelow buttons={
+    // SAFETY: the panel takes all the width beside the 2D screen, so the rest is the screen.
+    const zoom = avi === 2 &&
+        pictureWidth / shopClip.width >= 1.25 * (window.innerWidth - size.width) / 800;
+    return <SidePanel panel={props.panel} buttonsBelow buttons={
         <PanelButton label={t("info")} image={infoUrl} disabled={avi === 0}
-            onSelect={() => bridge.native.toggleShopAvi()} />}>
+            onSelect={() => bridge.native.sendAction("side-panel", "info")} />}>
         <canvas ref={props.canvasRef} class={zoom ? "" : "hidden"}
             style={{ flex: "none", alignSelf: "center", width: pictureWidth + "px" }}></canvas>
-        {/* vss_bridge_getInfoPanelText starts a two color line with a tab */}
         {!zoom && <PanelScroll>
             {text.split("\n").map((line) => line[0] === "\t" ?
                 <PanelValueLine text={line.substring(1)} /> : <p>{line}</p>)}

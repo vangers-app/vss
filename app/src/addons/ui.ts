@@ -6,6 +6,8 @@ export interface UI {
     portraitMode(): boolean;
     sendMessage(payload: string): void;
     localStorageUpdates(): string[];
+    // Takes the values that the interface sent with Api.sendAction under this name, oldest first
+    actions(name: string): string[];
     registerFramesData(menuFrame: Uint8Array, pauseFrame: Uint8Array,
         mapFrame: Uint8Array, shopFrame: Uint8Array): void;
     setRendererSize(width: number, height: number): void;
@@ -34,6 +36,7 @@ const fallback: UI = {
     log: () => {
     },
     localStorageUpdates: () => [],
+    actions: () => [],
     registerFramesData: () => {
     },
     setRendererSize: () => {
@@ -58,6 +61,7 @@ const ui: UI = {
     sendObject: (object) => (global.ui ?? fallback).sendObject(object),
     log: (message) => (global.ui ?? fallback).log(message),
     localStorageUpdates: () => (global.ui ?? fallback).localStorageUpdates(),
+    actions: (name) => (global.ui ?? fallback).actions(name),
     registerFramesData: (...frames) => (global.ui ?? fallback).registerFramesData(...frames),
     setRendererSize: (width, height) => (global.ui ?? fallback).setRendererSize(width, height),
     lockFrames: () => (global.ui ?? fallback).lockFrames(),

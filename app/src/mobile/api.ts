@@ -1,4 +1,6 @@
 /* eslint-disable no-unused-vars */
+import type { SidePanelState } from "../addons/side-panel";
+
 export type UIType = "default" | "main-menu" | "escave" |
     "way83+" | "way83-inventory" | "way83-text" |
     "menu" | "pause" |
@@ -7,7 +9,7 @@ export type UIType = "default" | "main-menu" | "escave" |
 
 export interface Event {
     type: "ready" | "renderer_size_changed" | "scaled_renderer_changed" | "ui_type_changed" | "log" | "orientation_changed" | "inapp-result" |
-        "network_state" | "desktop_controls_overlay";
+        "network_state" | "desktop_controls_overlay" | "side_panel";
     width: number;
     height: number;
     orientation: "portrait" | "landscape";
@@ -17,6 +19,7 @@ export interface Event {
     uiType: UIType;
     network: boolean;
     visible: boolean;
+    panel: SidePanelState;
 }
 
 export enum RuntimeObjectId {
@@ -40,6 +43,8 @@ export interface Api {
     artifactoryUrl(): string;
 
     setStorageItem(key: string, value: string): void;
+    // Queues a user action for the addon that takes this name with ui.actions(name)
+    sendAction(name: string, value: string): void;
     getCustomProp(name: string): string;
     setCustomProp(name: string, value: string): void;
 
@@ -65,24 +70,6 @@ export interface Api {
 
     language(): "en" | "ru";
     setLanguage(lang: "en" | "ru"): void;
-
-    toggleShopAvi(): void;
-
-    // Where the engine puts the scaled 2D screen in the window: -1 left, 0 center, 1 right
-    setScaledAlign(align: -1 | 0 | 1): void;
-    // Text of an iScreen info panel, type is an ACI_*_PANEL id of the engine
-    getInfoPanelText(type: number): string;
-    // One line for each item of the question menus, a subject line starts with a tab
-    getQuestions(): string;
-    getQuestionIndex(): number;
-    setQuestionIndex(index: number): void;
-    getShopAvi(): number;
-    getShopAviOffset(): number;
-    getStoryText(): string;
-    isStoryFirstPage(): boolean;
-    canAskQuestion(): boolean;
-    setQuestionMenuCloses(enabled: boolean): void;
-    getStoryActions(): number;
 
     requestToken(showUiIfNeeded: boolean): void;
 

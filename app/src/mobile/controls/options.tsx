@@ -8,6 +8,8 @@ export function init(aBridge: Bridge) {
     bridge = aBridge;
     bridge.native.setStorageItem("ui.camera.follow", isCameraFollowEnabled() + "");
     bridge.native.setStorageItem("ui.road.zoom", getRoadZoom() + "");
+    bridge.native.setStorageItem("ui.escave.side", getEscaveSide());
+    bridge.native.setStorageItem("ui.escave.panel", getEscavePanel());
 }
 
 export function isMirroredEnabled() {
@@ -24,6 +26,7 @@ export function getEscaveSide(): "left" | "right" {
 
 export function setEscaveSide(side: "left" | "right") {
     localStorage.setItem("ui.escave.side", side);
+    bridge.native.setStorageItem("ui.escave.side", side);
 }
 
 export function getEscavePanel(): "auto" | "off" {
@@ -32,6 +35,7 @@ export function getEscavePanel(): "auto" | "off" {
 
 export function setEscavePanel(panel: "auto" | "off") {
     localStorage.setItem("ui.escave.panel", panel);
+    bridge.native.setStorageItem("ui.escave.panel", panel);
 }
 
 export function isCameraFollowEnabled() {

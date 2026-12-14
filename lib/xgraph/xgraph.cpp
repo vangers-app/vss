@@ -51,6 +51,13 @@ void XGR_MouseFnc(SDL_Event *p);
 
 extern void sys_scaledRendererQuant(bool enabled);
 extern void sys_frameQuant(void *frame, int width, int height, int bpp);
+extern int sys_scaledScreenQuant(
+	int windowWidth,
+	int windowHeight,
+	int rendererWidth,
+	int rendererHeight,
+	int screenWidth
+);
 static int hd_height_for(int width, int height);
 // RECT XGR_Rect;
 
@@ -1017,7 +1024,10 @@ void XGR_Screen::flip() {
 		}
 
 		float scale = fmin((float)RealX / hdWidth, (float)RealY / hdHeight);
-		int align = is_scaled_renderer ? scaled_align : 0;
+		int new_width = screen_scale_y * 800;
+		int align = is_scaled_renderer
+						? sys_scaledScreenQuant(RealX, RealY, hdWidth, hdHeight, new_width)
+						: 0;
 		compositor->set_offset(
 			(1 + align) * ((float)RealX - hdWidth * scale) / RealX,
 			-2 * ((float)RealY - hdHeight * scale) / 2 / RealY
@@ -1025,7 +1035,6 @@ void XGR_Screen::flip() {
 		compositor->set_scale(scale * hdWidth / RealX, scale * hdHeight / RealY);
 
 		if (is_scaled_renderer) {
-			int new_width = screen_scale_y * 800;
 			renderer::Rect src_rect{0, 0, 800, 600};
 			renderer::Rect dst_rect{
 				.x = (1 + align) * (xgrScreenSizeX - new_width) / 2,
