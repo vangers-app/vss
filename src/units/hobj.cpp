@@ -2712,8 +2712,20 @@ extern int camera_Y_prev;
 
 // shortcut: the folder of a world is its name in lower case, read wrlds.dat when a world
 // breaks this rule
+static std::string worldFolder(int world) {
+	return std::string("thechain/") + WorldTable[world]->name + "/";
+}
+
 bool WorldFilesReady(int world) {
-	return sys_filesQuant((std::string("thechain/") + WorldTable[world]->name + "/").c_str());
+	return sys_filesQuant(worldFolder(world).c_str());
+}
+
+// The game runs in the current world and outside the escaves, so the files of the other worlds
+// and of the escave screens leave the file system.
+// SAFETY: the caller loaded the current world before, so vMap->release() closed the files of
+// the previous world
+void WorldFilesDrop(void) {
+	sys_filesDropQuant("", worldFolder(CurrentWorld).c_str());
 }
 
 const int PASSAGE_SHOW_TIME_MS = 1500;
@@ -2851,6 +2863,7 @@ void ChangeWorld(int world, int flag) {
 	if (world == WORLD_KHOX) // znfo - items sizing
 		scale_general /= 2.;
 
+	WorldFilesDrop();
 	PassageState = PASSAGE_HIDE;
 	PassageClock = SDL_GetTicks();
 	memset(palbuf, 0, 768);

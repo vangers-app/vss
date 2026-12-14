@@ -138,3 +138,9 @@ extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags) {
 bool sys_filesQuant(const char *prefix) {
 	return sys().quant(FILES_QUANT).prop("prefix", prefix).send().getBool("ready", true);
 }
+
+// The frontend removes the game files of the late folders below the prefix from the file
+// system, except the folder `except`. A later sys_filesQuant of a folder loads its files again.
+void sys_filesDropQuant(const char *prefix, const char *except) {
+	sys().quant(FILES_DROP_QUANT).prop("prefix", prefix).prop("except", except).send();
+}

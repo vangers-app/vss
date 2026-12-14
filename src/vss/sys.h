@@ -114,5 +114,6 @@ extern int sys_scaledScreenQuant(
 extern bool sys_questionMenuQuant();
 extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags);
 extern bool sys_filesQuant(const char *prefix);
+extern void sys_filesDropQuant(const char *prefix, const char *except);
 
 #endif // VANGERS_SYS_H

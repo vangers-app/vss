@@ -1099,13 +1099,19 @@ static bool gateQuant(XRuntimeObject *object) {
 	return opens;
 }
 
-static bool locationFilesReady(void) {
+// The folder of the screens of the current escave, empty without a location
+static std::string locationFolder(void) {
 	aciLocationInfo *location =
 		aScrDisp->get_locdata(aScrDisp->get_locdata_id(aci_curLocationName));
 	if (!location)
-		return true;
+		return "";
 	std::string map = location->mapName;
-	return sys_filesQuant(map.substr(0, map.find_last_of("/\\") + 1).c_str());
+	return map.substr(0, map.find_last_of("/\\") + 1);
+}
+
+static bool locationFilesReady(void) {
+	std::string folder = locationFolder();
+	return folder.empty() || sys_filesQuant(folder.c_str());
 }
 
 // The saved game names the location, so the first step of the init runs before the files wait
@@ -1137,6 +1143,8 @@ void FirstEscaveRTO::Init(int id) {
 	} else {
 		aci_LocationQuantPrepare();
 		aciShowLocation();
+		// A game that ended in an escave left the screens of that escave in the file system
+		sys_filesDropQuant("resource/iscreen/ldata/", locationFolder().c_str());
 	}
 #endif
 	_MEM_STATISTIC_("AFTER FIRST ESCAVE RTO INIT -> ");
@@ -1194,6 +1202,7 @@ void FirstEscaveRTO::Finit(void) {
 
 void GameQuantRTO::Init(int id) {
 	vMap->lockHeap();
+	WorldFilesDrop();
 	_MEM_STATISTIC_("AFTER GAME QUANT INIT -> ");
 }
 

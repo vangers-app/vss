@@ -3,6 +3,7 @@ import { read_file } from "./compat";
 type EmscriptenFS = {
     mkdirTree(path: string): void;
     writeFile(path: string, data: Uint8Array): void;
+    unlink(path: string): void;
 };
 
 // The game files on the host: relative path -> host path. The path in the emscripten FS is
@@ -34,6 +35,8 @@ const start = new RegExp("^(" + [
 let fs: EmscriptenFS | null = null;
 const fed = new Set<string>();
 const pending = new Map<string, Promise<void>>();
+// The files of the host that the engine opened for a write. They hold its data now.
+const written = new Set<string>();
 
 export function setFs(next: EmscriptenFS) {
     fs = next;
@@ -42,6 +45,10 @@ export function setFs(next: EmscriptenFS) {
 // A file open in the engine is synchronous: a file that is not fed does not exist for it.
 export function isFed(rel: string) {
     return fed.has(rel);
+}
+
+export function keepFile(rel: string) {
+    written.add(rel);
 }
 
 function load(rel: string, abs: string) {
@@ -84,4 +91,25 @@ export function feedFiles(prefix: string) {
         load(rel, abs);
     }
     return ready;
+}
+
+// Removes the fed files of the late folders below `prefix` from the FS, except the folder
+// `except`. The engine calls it when it holds no open file of these folders. A feed of a
+// folder loads its files again.
+export function dropFiles(prefix: string, except: string) {
+    // A folder with a read in flight stays whole until the next drop
+    const busy = new Set(Array.from(pending.keys(), (rel) => late.exec(rel)?.[0]));
+    for (const rel of fed) {
+        const folder = late.exec(rel)?.[0];
+        if (folder === undefined || busy.has(folder) || written.has(rel) ||
+            !rel.startsWith(prefix) || (except !== "" && rel.startsWith(except))) {
+            continue;
+        }
+        try {
+            fs!.unlink("/" + rel);
+        } catch {
+            // A read that failed left no file
+        }
+        fed.delete(rel);
+    }
 }

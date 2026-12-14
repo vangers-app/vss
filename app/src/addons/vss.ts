@@ -18,6 +18,7 @@ export interface VssQuantMap {
     "set_road_fullscreen": [VssRoadFullScreenQuant, VssRoadFullScreenQuantResult],
     "file_open": [VssFileOpenQuant, VssFileOpenQuantResult],
     "files": [VssFilesQuant, VssFilesQuantResult],
+    "files_drop": [VssFilesDropQuant, void],
     "pause": [VssPauseQuant, void],
     "redraw_begin": [void, void],
     "redraw": [VssRedrawQuant, void],
@@ -154,6 +155,11 @@ export interface VssFilesQuant {
 
 export interface VssFilesQuantResult {
     ready: boolean,
+}
+
+export interface VssFilesDropQuant {
+    prefix: string,
+    except: string,
 }
 
 export interface VssPauseQuant {

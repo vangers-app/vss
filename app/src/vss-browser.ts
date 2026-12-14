@@ -14,7 +14,7 @@ import { isAddonEnabled, readInventoryItems } from "./inventory/storage";
 import vss, { FileOpenFlags } from "./addons/vss";
 import { getModAddons, getModFolders } from "./mods";
 import { runModBehavior } from "./addons/mod-behaviors";
-import { setFs, feedFiles, isFed, localInstall } from "./fs-loader";
+import { setFs, feedFiles, dropFiles, keepFile, isFed, localInstall } from "./fs-loader";
 
 
 type VssModule = {
@@ -22,6 +22,7 @@ type VssModule = {
         stat(path: string): unknown;
         mkdirTree(path: string): void;
         writeFile(path: string, data: Uint8Array): void;
+        unlink(path: string): void;
     };
     HEAPU8: Uint8Array;
     UTF8ToString(ptr: number): string;
@@ -218,11 +219,14 @@ class VssBrowser {
         });
         vss.addQuantListener("file_open", (payload) => {
             const { file, flags } = payload;
-            if ((flags & FileOpenFlags.XS_IN) === 0) {
-                return;
-            }
             const normalized = file.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\//, "").toLowerCase();
             if (!localInstall.has(normalized)) {
+                return;
+            }
+            if ((flags & FileOpenFlags.XS_OUT) !== 0) {
+                keepFile(normalized);
+            }
+            if ((flags & FileOpenFlags.XS_IN) === 0) {
                 return;
             }
             if (!isFed(normalized)) {
@@ -230,7 +234,9 @@ class VssBrowser {
             }
             return { file: "/" + normalized };
         });
-        vss.addQuantListener("files", (payload) => ({ ready: feedFiles(payload.prefix.replace(/\\/g, "/").toLowerCase()) }));
+        const lowerPath = (path: string) => path.replace(/\\/g, "/").toLowerCase();
+        vss.addQuantListener("files", (payload) => ({ ready: feedFiles(lowerPath(payload.prefix)) }));
+        vss.addQuantListener("files_drop", (payload) => dropFiles(lowerPath(payload.prefix), lowerPath(payload.except)));
 
         for (const next of addonManifest) {
             if (this.isAddonActive(next)) {
