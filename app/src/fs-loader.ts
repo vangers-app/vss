@@ -9,15 +9,17 @@ type EmscriptenFS = {
 // "/" + relative path.
 export const localInstall = new Map<string, string>();
 
-// The game never opens these files.
-const unused = /^(vangers(32|64)\.pdb|vangers\.ico|hd_background\.bmp|vangers_mac\.bmp)$/;
+// The game never opens these files. The import of the legacy settings reads options.dat and
+// controls.dat without a file_open quant when they are in the FS, so they stay outside.
+const unused = /^(vangers(32|64)\.pdb|vangers\.ico|hd_background\.bmp|vangers_mac\.bmp|options\.dat|controls\.dat)$/;
 // Only a feed of its own folder loads such a file: a world, the screens of one escave.
-const late = /^(thechain\/[^/]+\/|resource\/iscreen\/ldata\/l\d\/(?!buttons\/|bitmap\/|border\.xbm))/;
+const late = /^(thechain\/[^/]+\/(?!world\.ini$)|resource\/iscreen\/ldata\/l\d\/(?!buttons\/|bitmap\/|border\.xbm))/;
 // The game opens these files outside a loading screen, so they are in the FS before main().
 const start = new RegExp("^(" + [
     "[^/]+$",
     "__mods/",
     "savegame/",
+    "thechain/[^/]+/world\\.ini$",
     "resource/sound/effects/",
     "resource/iscreen/(?!ldata/l\\d/bitmap/)",
     "resource/actint/fonts/",

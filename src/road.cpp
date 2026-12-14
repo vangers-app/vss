@@ -1105,7 +1105,7 @@ static bool locationFilesReady(void) {
 	if (!location)
 		return true;
 	std::string map = location->mapName;
-	return sys_filesQuant(map.substr(0, map.rfind('/') + 1).c_str());
+	return sys_filesQuant(map.substr(0, map.find_last_of("/\\") + 1).c_str());
 }
 
 // The saved game names the location, so the first step of the init runs before the files wait
@@ -2441,7 +2441,7 @@ void PaletteTransform::quant(void)
 
 // The exit from the main menu comes here before LoadingRTO1 gets the common files
 bool ShowImageRTO::Ready(void) {
-	return sys_filesQuant("resource/video/img/") & sys_filesQuant("resource/music/");
+	return sys_filesQuant("resource/video/img/");
 }
 
 void ShowImageRTO::Init(int id) {

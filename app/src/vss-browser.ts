@@ -194,9 +194,11 @@ class VssBrowser {
     private results: Record<number, QuantResult> = {};
     private pressedScanCodes = new Set<number>();
     private runtimeObjectId = 0;
+    private enabledMods: Set<string>;
 
-    constructor(Module: VssModule) {
+    constructor(Module: VssModule, enabledMods: Set<string>) {
         this.Module = Module;
+        this.enabledMods = enabledMods;
         window.addEventListener("keydown", this.onKeyDown);
         window.addEventListener("keyup", this.onKeyUp);
         window.addEventListener("blur", this.onBlur);
@@ -211,7 +213,6 @@ class VssBrowser {
         global.bridge = this.createBridge();
         global.ui = global.ui ?? createDesktopUiAdapter();
 
-        const enabledMods = enabledModIds();
         vss.addQuantListener("runtime_object", (payload) => {
             this.runtimeObjectId = payload.runtimeObjectId;
         });
@@ -229,7 +230,7 @@ class VssBrowser {
             }
             return { file: "/" + normalized };
         });
-        vss.addQuantListener("files", (payload) => ({ ready: feedFiles(payload.prefix.toLowerCase()) }));
+        vss.addQuantListener("files", (payload) => ({ ready: feedFiles(payload.prefix.replace(/\\/g, "/").toLowerCase()) }));
 
         for (const next of addonManifest) {
             if (this.isAddonActive(next)) {
@@ -243,7 +244,7 @@ class VssBrowser {
         // Run enabled mod behaviors (jumps, music) after the default file_open listener,
         // so a mod's file_open listener takes precedence over the default resolution.
         for (const mod of getModAddons()) {
-            if (!enabledMods.has(mod.id)) {
+            if (!this.enabledMods.has(mod.id)) {
                 console.log("== mod:", mod.id, "disabled");
                 continue;
             }
@@ -440,7 +441,7 @@ export function installVssBrowser(Module: VssModule) {
             }
         }
     }
-    global.__vssBrowser = new VssBrowser(Module);
+    global.__vssBrowser = new VssBrowser(Module, enabledMods);
 }
 
 function createDesktopUiAdapter(): UiAdapter {

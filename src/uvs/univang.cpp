@@ -6304,6 +6304,7 @@ void uvsVanger::Quant(void) {
 		switch (status) {
 #ifdef _ROAD_
 		case UVS_VANGER_STATUS::GO_NEW_WORLD:
+			EffectsOff();
 			if (!ChangeWorldReady(Pworld->gIndex))
 				break;
 			/*{
@@ -6314,8 +6315,6 @@ void uvsVanger::Quant(void) {
 			} else {
 				Pworld -> updateCrypt();
 			}*/
-
-			EffectsOff();
 
 			Pworld->GamerVisit++;
 
@@ -6879,10 +6878,10 @@ int uvsVanger::makeJump(void) {
 	if (shape == UVS_VANGER_SHAPE::GAMER) {
 #ifdef _ROAD_
 		uvsWorld *aim = Ppassage->Poutput;
+		EffectsOff();
 		if (!ChangeWorldReady(aim->gIndex))
 			return 0;
 
-		EffectsOff();
 		// Quit = 0;
 		// Dead = 0;
 
