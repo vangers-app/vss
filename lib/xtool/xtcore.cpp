@@ -152,6 +152,8 @@ bool normal_loop() {
 		return false;
 
 	if (!xtLoopObjectStarted) {
+		if (!XObj->Ready())
+			return true;
 		XObj->Init(xtLoopPrevID);
 		xtLoopPrevID = xtLoopId;
 		xtLoopId = 0;

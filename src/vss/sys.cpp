@@ -133,3 +133,8 @@ extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags) {
 
 	return result.getString("file", file);
 }
+
+// False while the frontend still writes the game files of the prefix into the file system
+bool sys_filesQuant(const char *prefix) {
+	return sys().quant(FILES_QUANT).prop("prefix", prefix).send().getBool("ready", true);
+}

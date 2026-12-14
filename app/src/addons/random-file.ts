@@ -1,10 +1,10 @@
 import vss, { FileOpenFlags } from "./vss";
-import { loadDiskFile } from "../fs-loader";
 import type { LocalFile } from "../compat";
 
 // Random file substitution. For each requested file matching `pattern`, picks a
 // random variant from a pool of mod files (or keeps the original with probability
-// `keepOriginalChance`) and loads the chosen file into the FS on demand. The pool is
+// `keepOriginalChance`). The start feed puts the pool into the FS below /__mods before the
+// engine runs, because a file_open listener answers synchronously. The pool is
 // grouped by the first two chars of each file's relative path, so the `pattern`
 // capture group selects the matching variant set (e.g. `track(.*)\.ogg`).
 export function init(folder: string, files: LocalFile[], pattern: string, keepOriginalChance: number) {
@@ -33,6 +33,6 @@ export function init(folder: string, files: LocalFile[], pattern: string, keepOr
             return;
         }
         const chosen = list[Math.floor(Math.random() * list.length)];
-        return loadDiskFile("/__mods/" + folder + "/" + chosen.rel, chosen.abs);
+        return { file: "/__mods/" + folder + "/" + chosen.rel };
     });
 }

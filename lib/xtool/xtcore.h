@@ -51,6 +51,11 @@ struct XRuntimeObject {
 
 	XRuntimeObject *next;
 
+	// The loop calls Ready once per frame until it returns true, then it calls Init. An object
+	// returns false while the files that its Init opens are not in the file system.
+	virtual bool Ready(void) {
+		return true;
+	}
 	virtual void Init(int pID) {
 		std::cout << "Init pure virtual XRuntimeObject pID:" << pID << std::endl;
 	};

@@ -41,6 +41,7 @@
 
 #include "../palette.h"
 #include "../sound/hsound.h"
+#include "../vss/sys.h"
 #include "magnum.h"
 
 const int TOUCH_SHIFT = 11;
@@ -2709,13 +2710,33 @@ void ChangeVanger(void) // zNfo
 extern int camera_X_prev;
 extern int camera_Y_prev;
 
-void ChangeWorld(int world, int flag) {
-	int t, i;
-	if (CurrentWorld == WORLD_KHOX)
-		scale_general *= 2.;
+// shortcut: the folder of a world is its name in lower case, read wrlds.dat when a world
+// breaks this rule
+bool WorldFilesReady(int world) {
+	return sys_filesQuant((std::string("thechain/") + WorldTable[world]->name + "/").c_str());
+}
 
-	GeneralSystemClose();
-	CloseCyclicPal();
+const int PASSAGE_SHOW_TIME_MS = 1500;
+const int PASSAGE_FADE_TIME_MS = 500;
+
+extern uvsVanger *Gamer;
+
+// The passage picture is the loading screen of a world change: it fades in, stays while the
+// frontend writes the files of the world, and fades out after ChangeWorld. PassageQuant takes
+// the frames of the game quant during that time.
+enum { PASSAGE_NONE, PASSAGE_START, PASSAGE_SHOW, PASSAGE_LOAD, PASSAGE_HIDE };
+static int PassageState = PASSAGE_NONE;
+static int PassageWorld;
+static Uint64 PassageClock;
+
+// A caller of ChangeWorld asks first and leaves its state as it is on false. PassageQuant
+// runs the quant of the gamer again when the files of the world are in the file system.
+bool ChangeWorldReady(int world) {
+	int t, i;
+	if (PassageState == PASSAGE_LOAD)
+		return PassageWorld == world;
+	if (PassageState != PASSAGE_NONE)
+		return false;
 
 	PassageBmpPrev = -1;
 	t = RND(PassageBmpNum);
@@ -2738,10 +2759,62 @@ void ChangeWorld(int world, int flag) {
 	} else
 		PassageBmpPrev = t;
 
-	XGR_MouseHide();
+	PassageWorld = world;
+	PassageState = PASSAGE_START;
+	return false;
+}
 
-	if (PassageBmpPrev >= 0)
-		PassageImageData[PassageBmpPrev].Show();
+// True means that the picture takes the frame and the game quant must not run
+bool PassageQuant(void) {
+	if (PassageState == PASSAGE_NONE)
+		return false;
+
+	PassageImageType *image = PassageBmpPrev >= 0 && PassageImageData[PassageBmpPrev].Name
+								  ? PassageImageData + PassageBmpPrev
+								  : NULL;
+	if (PassageState == PASSAGE_START) {
+		XGR_MouseHide();
+		if (image)
+			image->Draw();
+		PassageClock = SDL_GetTicks();
+		PassageState = PASSAGE_SHOW;
+	}
+
+	// Without a picture the fade and the show time are over at once
+	int time = PASSAGE_FADE_TIME_MS + PASSAGE_SHOW_TIME_MS;
+	if (image)
+		time = SDL_GetTicks() - PassageClock;
+	if (PassageState == PASSAGE_SHOW) {
+		if (image)
+			image->Fade(time);
+		if (!WorldFilesReady(PassageWorld) || time < PASSAGE_FADE_TIME_MS + PASSAGE_SHOW_TIME_MS)
+			return true;
+		PassageState = PASSAGE_LOAD;
+		Gamer->Quant();
+		if (PassageState == PASSAGE_HIDE)
+			return true;
+		// The gamer left the state that changes the world
+		PassageState = PASSAGE_NONE;
+		XGR_MouseShow();
+		return false;
+	}
+
+	if (image)
+		image->Fade(PASSAGE_FADE_TIME_MS - time);
+	if (time >= PASSAGE_FADE_TIME_MS) {
+		PassageState = PASSAGE_NONE;
+		XGR_MouseShow();
+		aciSetRedraw();
+	}
+	return true;
+}
+
+void ChangeWorld(int world, int flag) {
+	if (CurrentWorld == WORLD_KHOX)
+		scale_general *= 2.;
+
+	GeneralSystemClose();
+	CloseCyclicPal();
 
 	CurrentWorld = world;
 
@@ -2771,9 +2844,8 @@ void ChangeWorld(int world, int flag) {
 	if (world == WORLD_KHOX) // znfo - items sizing
 		scale_general /= 2.;
 
-	if (PassageBmpPrev >= 0)
-		PassageImageData[PassageBmpPrev].Hide();
-	XGR_MouseShow();
+	PassageState = PASSAGE_HIDE;
+	PassageClock = SDL_GetTicks();
 	memset(palbuf, 0, 768);
 	//	XGR_SetPal(palbufOrg,0,255);
 
@@ -3988,7 +4060,6 @@ void NetworkWorldClose(void) {
 
 int NetworkLoadEnable = 0;
 
-extern uvsVanger *Gamer; // zMod fixed
 void aciPrepareWorldsMenu(void);
 void NetworkWorldOpen(void) {
 	int i;
@@ -4760,19 +4831,11 @@ void PassageImageType::Close(void) {
 	}
 };
 
-const int PASSAGE_SHOW_TIME_MS = 1500;
-const int PASSAGE_FADE_TIME_MS = 500;
-const int PASSAGE_UPDATE_INTERVAL_MS = 10;
-
-void PassageImageType::Show(void) {
-	int i, j;
-	int delta[768], start[768];
+void PassageImageType::Draw(void) {
 	int cclx, ccly, ccrx, ccry, ccm;
 	short st;
 
 	XStream in;
-	if (!Name)
-		return;
 	in.open(Name, XS_IN);
 	in.read(Pal, 768);
 	in > st;
@@ -4780,8 +4843,6 @@ void PassageImageType::Show(void) {
 	Data = new char[xSize * ySize];
 	in.read(Data, xSize * ySize);
 	in.close();
-
-	int ticks = PASSAGE_FADE_TIME_MS / PASSAGE_UPDATE_INTERVAL_MS;
 
 	XGR_Obj.clear_2d_surface();
 	XGR_Obj.fill(0);
@@ -4794,54 +4855,18 @@ void PassageImageType::Show(void) {
 	ccry = XGR_Obj.clipBottom;
 	XGR_SetClip(0, 0, XGR_MAXX, XGR_MAXY);
 	XGR_PutSpr((XGR_MAXX - xSize) / 2, (XGR_MAXY - ySize) / 2, xSize, ySize, Data, XGR_BLACK_FON);
-	XGR_Flush(0, 0, XGR_MAXX, XGR_MAXY);
-	XGR_Flip();
 	XGR_SetClip(cclx, ccly, ccrx, ccry);
 	XGR_SetClipMode(ccm);
-
-	for (i = 0; i < 768; i++) {
-		start[i] = 0;
-		delta[i] = ((int)(Pal[i]) << 16) / ticks;
-	};
-
-	for (j = 0; j < ticks; j++) {
-		for (i = 0; i < 768; i++) {
-			start[i] += delta[i];
-			palbuf[i] = (uchar)(start[i] >> 16);
-		};
-		XGR_SetPal(palbuf, 0, 255);
-		XGR_Flip();
-		SDL_Delay(PASSAGE_UPDATE_INTERVAL_MS);
-	};
 	delete[] Data;
-
-	SDL_Delay(PASSAGE_SHOW_TIME_MS);
 };
 
-void PassageImageType::Hide(void) {
-	int i, j;
-	int delta[768], start[768];
-
-	if (!Name)
-		return;
-
-	int ticks = PASSAGE_FADE_TIME_MS / PASSAGE_UPDATE_INTERVAL_MS;
-
-	for (i = 0; i < 768; i++) {
-		start[i] = Pal[i] << 16;
-		delta[i] = -start[i] / ticks;
-	};
-
-	for (j = 0; j < ticks; j++) {
-		for (i = 0; i < 768; i++) {
-			start[i] += delta[i];
-			palbuf[i] = (uchar)(start[i] >> 16);
-		};
-		XGR_SetPal(palbuf, 0, 255);
-		XGR_Flip();
-		SDL_Delay(PASSAGE_UPDATE_INTERVAL_MS);
-	};
-	aciSetRedraw();
+// Sets the palette of the picture at the brightness that it has `time` ms after black
+void PassageImageType::Fade(int time) {
+	unsigned char pal[768];
+	time = std::clamp(time, 0, PASSAGE_FADE_TIME_MS);
+	for (int i = 0; i < 768; i++)
+		pal[i] = (unsigned char)(Pal[i] * time / PASSAGE_FADE_TIME_MS);
+	XGR_SetPal(pal, 0, 255);
 };
 
 extern int iChatON;

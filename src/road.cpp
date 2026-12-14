@@ -823,6 +823,10 @@ void MainMenuRTO::Finit(void) {
 	_MEM_STATISTIC_("AFTER MAIN MENU FINIT -> ");
 }
 
+bool LoadingRTO1::Ready(void) {
+	return sys_filesQuant("");
+}
+
 void LoadingRTO1::Init(int id) {
 	RAM16 = 0; // iGetOptionValue(iDETAIL_SETTING);
 	if (!MuteLog && EffectInUsePriory) {
@@ -902,6 +906,11 @@ void LoadingRTO1::Finit(void) {
 	_MEM_STATISTIC_("AFTER LOADING RTO1 FINIT -> ");
 }
 
+// EscaveOutRTO::Finit opens the files of the world in uvsCloseQuant
+bool EscaveOutRTO::Ready(void) {
+	return WorldFilesReady(CurrentWorld);
+}
+
 void EscaveOutRTO::Init(int id) {
 	XGR_Obj.fill(0, XGR_Obj.get_2d_rgba_render_buffer());
 	XGR_Obj.set_is_scaled_renderer(true);
@@ -975,6 +984,10 @@ void FirstEscaveOutRTO::Finit(void) {
 	}
 #endif
 	_MEM_STATISTIC_("AFTER FIRST ESCAVE FINIT -> ");
+}
+
+bool LoadingRTO2::Ready(void) {
+	return WorldFilesReady(CurrentWorld);
 }
 
 void LoadingRTO2::Init(int id) {
@@ -1061,17 +1074,39 @@ void LoadingRTO2::Init(int id) {
 	_MEM_STATISTIC_("AFTER LOADING RTO2 INIT -> ");
 }
 
+static bool locationFilesReady(void) {
+	aciLocationInfo *location =
+		aScrDisp->get_locdata(aScrDisp->get_locdata_id(aci_curLocationName));
+	if (!location)
+		return true;
+	std::string map = location->mapName;
+	return sys_filesQuant(map.substr(0, map.rfind('/') + 1).c_str());
+}
+
+// The saved game names the location, so the first step of the init runs before the files wait
+bool FirstEscaveRTO::Ready(void) {
+#ifdef ISCREEN
+	if (!prepared) {
+		prepared = true;
+		_MEM_STATISTIC_("\nBEFORE FIRST ESCAVE RTO INIT -> ");
+		CurrentWorld = 0;
+		if (aciLoadLog) {
+			aciLoadData();
+			_MEM_STATISTIC_("AFTER ACILOADDATA INIT -> ");
+		}
+		FirstShopPrepare(aciLoadLog);
+		_MEM_STATISTIC_("AFTER FIRSTSHOP PREPARE INIT -> ");
+	}
+	return QuickStartGame || locationFilesReady();
+#else
+	return true;
+#endif
+}
+
 void FirstEscaveRTO::Init(int id) {
 	XGR_Obj.set_is_scaled_renderer(true);
-	_MEM_STATISTIC_("\nBEFORE FIRST ESCAVE RTO INIT -> ");
+	prepared = false;
 #ifdef ISCREEN
-	CurrentWorld = 0;
-	if (aciLoadLog) {
-		aciLoadData();
-		_MEM_STATISTIC_("AFTER ACILOADDATA INIT -> ");
-	}
-	FirstShopPrepare(aciLoadLog);
-	_MEM_STATISTIC_("AFTER FIRSTSHOP PREPARE INIT -> ");
 	if (QuickStartGame) {
 		aciPrepareMenus();
 	} else {
@@ -1141,6 +1176,8 @@ void GameQuantRTO::Finit() {
 
 int GameQuantRTO::Quant(void) {
 	int ret = 0;
+	if (PassageQuant())
+		return 0;
 	if (Pause <= 1 || NetworkON) {
 		if (Pause)
 			Pause++;
@@ -1194,10 +1231,23 @@ int GameQuantRTO::Quant(void) {
 	return ret;
 }
 
+// uvsPrepareQuant names the location, so it runs before the files wait
+bool EscaveRTO::Ready(void) {
+#ifdef ISCREEN
+	if (!prepared) {
+		prepared = true;
+		uvsPrepareQuant();
+	}
+	return locationFilesReady();
+#else
+	return true;
+#endif
+}
+
 void EscaveRTO::Init(int id) {
 	XGR_Obj.set_is_scaled_renderer(true);
+	prepared = false;
 #ifdef ISCREEN
-	uvsPrepareQuant();
 	aci_LocationQuantPrepare();
 	aciShowLocation();
 #endif
@@ -2359,6 +2409,11 @@ void PaletteTransform::quant(void)
 	XGR_SetPal(from,n0,sz);
 }
 */
+
+// The exit from the main menu comes here before LoadingRTO1 gets the common files
+bool ShowImageRTO::Ready(void) {
+	return sys_filesQuant("resource/video/img/") & sys_filesQuant("resource/music/");
+}
 
 void ShowImageRTO::Init(int id) {
 	XGR_Obj.set_is_scaled_renderer(true);

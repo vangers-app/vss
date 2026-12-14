@@ -6304,6 +6304,8 @@ void uvsVanger::Quant(void) {
 		switch (status) {
 #ifdef _ROAD_
 		case UVS_VANGER_STATUS::GO_NEW_WORLD:
+			if (!ChangeWorldReady(Pworld->gIndex))
+				break;
 			/*{
 				Pworld -> getItemFromCrypt(UVS_CRYPT::DEVICE);
 				Pworld -> getItemFromCrypt(UVS_CRYPT::AMMO);
@@ -6352,6 +6354,8 @@ void uvsVanger::Quant(void) {
 			break;
 #endif
 		case UVS_VANGER_STATUS::GO_NEW_ESCAVE:
+			if (!ChangeWorldReady(Pworld->gIndex))
+				break;
 			Pworld->GamerVisit++;
 
 			if (WorldTable[Pworld->gIndex]->escTmax) {
@@ -6387,8 +6391,8 @@ void uvsVanger::Quant(void) {
 			status = UVS_VANGER_STATUS::MOVEMENT;
 			break;
 		case UVS_VANGER_STATUS::PASSAGE_GAP:
-			if (!--locTimer)
-				makeJump();
+			if (!--locTimer && !makeJump())
+				locTimer = 1;
 			break;
 		case UVS_VANGER_STATUS::SHOPPING:
 #ifdef _ROAD_
@@ -6874,9 +6878,11 @@ extern int Dead;
 int uvsVanger::makeJump(void) {
 	if (shape == UVS_VANGER_SHAPE::GAMER) {
 #ifdef _ROAD_
-		EffectsOff();
-
 		uvsWorld *aim = Ppassage->Poutput;
+		if (!ChangeWorldReady(aim->gIndex))
+			return 0;
+
+		EffectsOff();
 		// Quit = 0;
 		// Dead = 0;
 

@@ -65,6 +65,7 @@ struct BaseRTO: XRuntimeObject {
 };
 
 struct LoadingRTO1: BaseRTO {
+	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
 	virtual void Finit(void);
@@ -76,6 +77,7 @@ struct LoadingRTO1: BaseRTO {
 };
 
 struct LoadingRTO2: BaseRTO {
+	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
 	virtual void Finit(void);
@@ -120,6 +122,9 @@ struct MainMenuRTO: BaseRTO {
 };
 
 struct FirstEscaveRTO: BaseRTO {
+	bool prepared = false;
+
+	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
 	virtual void Finit(void);
@@ -131,6 +136,9 @@ struct FirstEscaveRTO: BaseRTO {
 };
 
 struct EscaveRTO: BaseRTO {
+	bool prepared = false;
+
+	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
 	virtual void Finit(void);
@@ -142,6 +150,7 @@ struct EscaveRTO: BaseRTO {
 };
 
 struct EscaveOutRTO: BaseRTO {
+	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
 	virtual void Finit(void);
@@ -183,6 +192,7 @@ struct ShowImageRTO: BaseRTO {
 	int imageSY;
 	char *imageData;
 
+	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
 	virtual void Finit(void);

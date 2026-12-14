@@ -512,9 +512,13 @@ struct PassageImageType {
 	char Pal[768];
 	void Open(char *name);
 	void Close(void);
-	void Show(void);
-	void Hide(void);
+	void Draw(void);
+	void Fade(int time);
 };
+
+bool WorldFilesReady(int world);
+bool ChangeWorldReady(int world);
+bool PassageQuant(void);
 
 extern int PassageBmpNum;
 extern int PassageBmpPrev;

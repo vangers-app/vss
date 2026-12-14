@@ -20,8 +20,8 @@ vss.addQuantListener("file_open", (payload, stopPropagation) => {
 
 Supported quants and their payload/result types are defined by `VssQuantMap` in
 `vss.ts`. Use **VS Code + TypeScript** for autocomplete. Multiple listeners may be
-attached to the same quant; results are merged (later listener wins), and Promises are
-accumulated so a listener can resolve a file/value asynchronously.
+attached to the same quant; results are merged (later listener wins). A listener answers
+synchronously: the engine does not wait for a Promise.
 
 ## The `ui` object
 

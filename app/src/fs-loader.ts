@@ -5,38 +5,80 @@ type EmscriptenFS = {
     writeFile(path: string, data: Uint8Array): void;
 };
 
+// The game files on the host: relative path -> host path. The path in the emscripten FS is
+// "/" + relative path.
+export const localInstall = new Map<string, string>();
+
+// The game never opens these files.
+const unused = /^(vangers(32|64)\.pdb|vangers\.ico|hd_background\.bmp|vangers_mac\.bmp)$/;
+// Only a feed of its own folder loads such a file: a world, the screens of one escave.
+const late = /^(thechain\/[^/]+\/|resource\/iscreen\/ldata\/l\d\/(?!buttons\/|bitmap\/|border\.xbm))/;
+// The game opens these files outside a loading screen, so they are in the FS before main().
+const start = new RegExp("^(" + [
+    "[^/]+$",
+    "__mods/",
+    "resource/sound/effects/",
+    "resource/iscreen/(?!ldata/l\\d/bitmap/)",
+    "resource/actint/fonts/",
+    "resource/actint/hd/side/",
+    "resource/actint/hd/hd_background\\.bmp$",
+    "resource/actint/640x480/(mouse\\.bml$|pause/|hfonts/|bitmap/)",
+    "resource/actint/iscreen/",
+    "resource/actint/800x600/screens/",
+    "resource/music/track02\\.ogg$",
+].join("|") + ")");
+
 let fs: EmscriptenFS | null = null;
-let cache = new Map<string, Promise<{ file: string }>>();
+const fed = new Set<string>();
+const pending = new Map<string, Promise<void>>();
 
 export function setFs(next: EmscriptenFS) {
     fs = next;
-    cache = new Map();
 }
 
-export function resetDiskCache() {
-    cache = new Map();
+// A file open in the engine is synchronous: a file that is not fed does not exist for it.
+export function isFed(rel: string) {
+    return fed.has(rel);
 }
 
-// Loads a host file (via `read_file` from compat.ts) into the emscripten FS at
-// `fsPath`, caching by `fsPath`, and returns the FS path to hand back to the engine.
-// Used both by the lazy file_open loader and by mods that pick files at runtime.
-export function loadDiskFile(fsPath: string, abs: string): Promise<{ file: string }> {
-    const cached = cache.get(fsPath);
-    if (cached !== undefined) {
-        return cached;
+function load(rel: string, abs: string) {
+    let promise = pending.get(rel);
+    if (promise === undefined) {
+        // shortcut: the reads run without a concurrency limit, add one when a host stalls on them
+        promise = read_file(abs).then((bytes) => {
+            fs!.mkdirTree("/" + rel.substring(0, rel.lastIndexOf("/") + 1));
+            fs!.writeFile("/" + rel, new Uint8Array(bytes));
+        }).catch((err) => {
+            console.error("== feed failed:", abs, err);
+        }).finally(() => {
+            fed.add(rel);
+            pending.delete(rel);
+        });
+        pending.set(rel, promise);
     }
-    const promise = read_file(abs).then((bytes) => {
-        const dir = fsPath.substring(0, fsPath.lastIndexOf("/"));
-        if (dir.length > 0) {
-            fs!.mkdirTree(dir);
-        }
-        fs!.writeFile(fsPath, new Uint8Array(bytes));
-        return { file: fsPath };
-    }).catch((err) => {
-        cache.delete(fsPath);
-        console.error("== loadDiskFile failed:", abs, err);
-        return { file: "" };
-    });
-    cache.set(fsPath, promise);
     return promise;
+}
+
+export function feedStart() {
+    const loads: Promise<void>[] = [];
+    for (const [rel, abs] of localInstall) {
+        if (start.test(rel) && !late.test(rel) && !unused.test(rel)) {
+            loads.push(load(rel, abs));
+        }
+    }
+    return Promise.all(loads);
+}
+
+// Starts the load of the files below `prefix` that are not in the FS. Returns true when none
+// is left, so the engine calls it in each frame of a loading screen.
+export function feedFiles(prefix: string) {
+    let ready = true;
+    for (const [rel, abs] of localInstall) {
+        if (fed.has(rel) || !rel.startsWith(prefix) || unused.test(rel) || (late.test(rel) && !late.test(prefix))) {
+            continue;
+        }
+        ready = false;
+        load(rel, abs);
+    }
+    return ready;
 }

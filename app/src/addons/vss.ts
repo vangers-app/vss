@@ -2,7 +2,7 @@ const global = new Function("return this;")();
 
 export type VssQuantName = keyof VssQuantMap;
 export type VssQuantPayload<K extends keyof VssQuantMap> = VssQuantMap[K][0];
-export type VssQuantResult<K extends keyof VssQuantMap> = void | undefined | "preventDefault" | VssQuantMap[K][1] | Promise<VssQuantMap[K][1]>;
+export type VssQuantResult<K extends keyof VssQuantMap> = void | undefined | "preventDefault" | VssQuantMap[K][1];
 
 export interface VssQuantMap {
     "ready": [void, void],
@@ -17,6 +17,7 @@ export interface VssQuantMap {
     "send_event": [VssSendEventQuant, void],
     "set_road_fullscreen": [VssRoadFullScreenQuant, VssRoadFullScreenQuantResult],
     "file_open": [VssFileOpenQuant, VssFileOpenQuantResult],
+    "files": [VssFilesQuant, VssFilesQuantResult],
     "pause": [VssPauseQuant, void],
     "redraw_begin": [void, void],
     "redraw": [VssRedrawQuant, void],
@@ -145,6 +146,14 @@ export interface VssFileOpenQuant {
 
 export interface VssFileOpenQuantResult {
     file?: string,
+}
+
+export interface VssFilesQuant {
+    prefix: string,
+}
+
+export interface VssFilesQuantResult {
+    ready: boolean,
 }
 
 export interface VssPauseQuant {
@@ -303,11 +312,6 @@ class Vss {
             const result = next(payload, stopPropogation, quant);
             if (result === "preventDefault") {
                 resultRef.result.preventDefault = true;
-            } else if (result instanceof Promise) {
-                const prev = resultRef.result.__async;
-                resultRef.result.__async = prev === undefined
-                    ? result
-                    : Promise.all([prev, result]).then(([a, b]) => ({ ...a, ...b }));
             } else if (result !== undefined) {
                 resultRef.result = { ...resultRef.result, ...result };
             }

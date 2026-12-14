@@ -14,9 +14,7 @@ import { isAddonEnabled, readInventoryItems } from "./inventory/storage";
 import vss, { FileOpenFlags } from "./addons/vss";
 import { getModAddons, getModFolders } from "./mods";
 import { runModBehavior } from "./addons/mod-behaviors";
-import { setFs, resetDiskCache, loadDiskFile } from "./fs-loader";
-
-export const localInstall = new Map<string, string>();
+import { setFs, feedFiles, isFed, localInstall } from "./fs-loader";
 
 
 type VssModule = {
@@ -195,6 +193,7 @@ class VssBrowser {
     private quants: Record<number, Quant> = {};
     private results: Record<number, QuantResult> = {};
     private pressedScanCodes = new Set<number>();
+    private runtimeObjectId = 0;
 
     constructor(Module: VssModule) {
         this.Module = Module;
@@ -211,58 +210,26 @@ class VssBrowser {
         delete global.config;
         global.bridge = this.createBridge();
         global.ui = global.ui ?? createDesktopUiAdapter();
-        resetDiskCache();
 
-        // Merge enabled file mods over the Steam install: a mod file wins over the
-        // game file with the same relative path. The lazy loader below then serves it.
-        const folders = getModFolders();
-        const enabledMods = new Set(readInventoryItems().filter((item) => item.enabled).map((item) => item.id));
-        for (const mod of getModAddons()) {
-            if (!enabledMods.has(mod.id)) {
-                continue;
-            }
-            for (const folder of mod.folders ?? [mod.id]) {
-                for (const file of folders[folder] ?? []) {
-                    localInstall.set(file.rel, file.abs);
-                }
-            }
-        }
-
-        const dirs = new Set<string>();
-        for (const rel of localInstall.keys()) {
-            const dir = rel.substring(0, rel.lastIndexOf("/"));
-            if (dir.length > 0) {
-                dirs.add("/" + dir);
-            }
-        }
-        for (const dir of dirs) {
-            this.Module.FS.mkdirTree(dir);
-        }
-        const emptyBytes = new Uint8Array(0);
-        for (const rel of localInstall.keys()) {
-            if (!rel.includes("/data.vot/")) {
-                continue;
-            }
-            const path = "/" + rel;
-            try {
-                this.Module.FS.stat(path);
-            } catch {
-                this.Module.FS.writeFile(path, emptyBytes);
-            }
-        }
-
+        const enabledMods = enabledModIds();
+        vss.addQuantListener("runtime_object", (payload) => {
+            this.runtimeObjectId = payload.runtimeObjectId;
+        });
         vss.addQuantListener("file_open", (payload) => {
             const { file, flags } = payload;
             if ((flags & FileOpenFlags.XS_IN) === 0) {
                 return;
             }
             const normalized = file.replace(/\\/g, "/").replace(/\/+/g, "/").replace(/^\//, "").toLowerCase();
-            const abs = localInstall.get(normalized);
-            if (abs === undefined) {
+            if (!localInstall.has(normalized)) {
                 return;
             }
-            return loadDiskFile("/" + normalized, abs);
+            if (!isFed(normalized)) {
+                console.error("== file is not in the file system:", normalized, "runtime object", this.runtimeObjectId);
+            }
+            return { file: "/" + normalized };
         });
+        vss.addQuantListener("files", (payload) => ({ ready: feedFiles(payload.prefix.toLowerCase()) }));
 
         for (const next of addonManifest) {
             if (this.isAddonActive(next)) {
@@ -273,14 +240,14 @@ class VssBrowser {
             }
         }
 
-        // Run enabled mod behaviors (jumps, music) after the lazy loader is registered,
+        // Run enabled mod behaviors (jumps, music) after the default file_open listener,
         // so a mod's file_open listener takes precedence over the default resolution.
         for (const mod of getModAddons()) {
             if (!enabledMods.has(mod.id)) {
                 console.log("== mod:", mod.id, "disabled");
                 continue;
             }
-            runModBehavior(mod.behavior, folders);
+            runModBehavior(mod.behavior, getModFolders());
             console.log("== mod:", mod.id, "started");
         }
 
@@ -331,27 +298,6 @@ class VssBrowser {
     getBool(id: number, name: string, defaultValue: boolean) {
         const value = this.results[id]?.[name];
         return typeof value === "boolean" ? value : defaultValue;
-    }
-
-    async getStringAsync(id: number, name: string, defaultValue: string) {
-        const result = this.results[id];
-        if (result === undefined) {
-            return defaultValue;
-        }
-        const pending = result.__async as Promise<Record<string, unknown> | undefined> | undefined;
-        if (pending !== undefined) {
-            delete result.__async;
-            try {
-                const resolved = await pending;
-                if (resolved !== undefined) {
-                    Object.assign(result, resolved);
-                }
-            } catch (err) {
-                console.error("== async listener failed:", err);
-            }
-        }
-        const value = result[name];
-        return typeof value === "string" ? value : defaultValue;
     }
 
     getString(id: number, name: string, defaultValue: string) {
@@ -467,8 +413,33 @@ class VssBrowser {
     };
 }
 
+function enabledModIds() {
+    return new Set(readInventoryItems().filter((item) => item.enabled).map((item) => item.id));
+}
+
 export function installVssBrowser(Module: VssModule) {
     setFs(Module.FS);
+    // The files of the enabled mods go into the install map before the start feed. A mod file
+    // wins over the game file with the same relative path. The pool of a random-file mod goes
+    // below /__mods, because the engine opens its files outside a loading screen.
+    const enabledMods = enabledModIds();
+    const folders = getModFolders();
+    for (const mod of getModAddons()) {
+        if (!enabledMods.has(mod.id)) {
+            continue;
+        }
+        for (const folder of mod.folders ?? [mod.id]) {
+            for (const file of folders[folder] ?? []) {
+                localInstall.set(file.rel, file.abs);
+            }
+        }
+        if (mod.behavior?.type === "random-file") {
+            const folder = String(mod.behavior.folder);
+            for (const file of folders[folder] ?? []) {
+                localInstall.set("__mods/" + folder + "/" + file.rel, file.abs);
+            }
+        }
+    }
     global.__vssBrowser = new VssBrowser(Module);
 }
 

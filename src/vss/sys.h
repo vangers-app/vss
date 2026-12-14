@@ -45,9 +45,6 @@ class QuantResult {
 	int getInt(const char *name, int defaultValue);
 	bool getBool(const char *name, bool defaultValue);
 	const char *getString(const char *name, const char *defaultValue);
-#ifdef __EMSCRIPTEN__
-	const char *getStringAsync(const char *name, const char *defaultValue);
-#endif
 
   private:
 	std::shared_ptr<Context> context;
@@ -116,5 +113,6 @@ extern int sys_scaledScreenQuant(
 );
 extern bool sys_questionMenuQuant();
 extern "C" const char *sys_fileOpenQuant(const char *file, unsigned flags);
+extern bool sys_filesQuant(const char *prefix);
 
 #endif // VANGERS_SYS_H

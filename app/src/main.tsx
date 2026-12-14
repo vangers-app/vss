@@ -3,7 +3,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type { ComponentType } from "preact";
 import Vangers from "./vangers.mjs";
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { installVssBrowser, localInstall } from "./vss-browser";
+import { installVssBrowser } from "./vss-browser";
+import { feedStart, localInstall } from "./fs-loader";
 import { InventoryFrame } from "./inventory/inventory-frame";
 import { installCellStyle, renderCellStyle } from "./ui/cell-style";
 import { InventoryOpenButton, LanguageButton, Telegram } from "./mobile/controls/keys";
@@ -111,7 +112,7 @@ function Game() {
                     if (settings !== null) {
                         Module.FS.writeFile("settings.toml", settings);
                     }
-                    Module.callMain(args);
+                    feedStart().then(() => Module.callMain(args));
                 }
             };
             let shopRightClickActive = false;
