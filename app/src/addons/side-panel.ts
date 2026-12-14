@@ -99,8 +99,6 @@ export function init() {
 
 // An action of the user that has no key (Api.sendAction("side-panel", action)):
 // "info" switches the item clip of the shop, a number selects the question with this index.
-// SAFETY: the action runs inside XGR_Screen::flip, so it must not open a game file:
-// an asynchronous file_open listener unwinds the wasm stack (ADR-0005).
 function act(action: string) {
     if (action === "info") {
         if (state().uiType === "shop") {
