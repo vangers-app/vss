@@ -1092,7 +1092,7 @@ void LoadingRTO2::Init(int id) {
 	_MEM_STATISTIC_("AFTER LOADING RTO2 INIT -> ");
 }
 
-// The gate of an escave opens one step per browser frame, then the screen runs at its own rate
+// The gate of an escave takes every browser frame, then the screen runs at its own rate
 static bool gateQuant(XRuntimeObject *object) {
 	bool opens = aciShowLocationQuant();
 	object->Timer = opens ? 0 : RTO_ISCREEN_TIMER;

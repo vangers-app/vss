@@ -1791,9 +1791,13 @@ void aciShowScMatrix(void) {
 }
 
 #define ACI_DOOR_DELAY 10
+// One unit of CLOCK()
+#define ACI_DOOR_STEP_MS (1000 / 18)
+// The time of one shutter step of the build with Asyncify, which made a step per XGR_Flip
+#define ACI_GATE_STEP_MS 8
 
 // The gate opening of aciShowLocation: -1 is no opening, a step below ACI_DOOR_DELAY is the
-// wait in front of the closed gate
+// wait in front of the closed gate. aciGateClock is the time of the last step.
 static int aciGateStep = -1;
 static Uint64 aciGateClock;
 static unsigned char *aciGateFon;
@@ -1846,38 +1850,48 @@ void aciShowLocation(void) {
 		aScrDisp->curLocData->GateShutters[i]->Redraw();
 
 	aciGateStep = 0;
-	aciGateClock = CLOCK();
+	aciGateClock = SDL_GetTicks();
 
 	_iRESTORE_OFFS_;
 }
 
-// One step of the gate opening per frame. True means that the gate takes the frame.
+// The steps of the gate opening that are due by the clock, so the time of the opening does not
+// depend on the frame rate. True means that the gate takes the frame.
 bool aciShowLocationQuant(void) {
 	int i, timer = 0, max_timer;
+	bool moved = false;
 
 	if (aciGateStep < 0)
 		return false;
 
-	if (aciGateStep < ACI_DOOR_DELAY) {
-		if (CLOCK() >= aciGateClock + I_TIME_DELTA) {
-			SlowCDTRACK();
-			aciGateClock = CLOCK();
-			if (++aciGateStep == ACI_DOOR_DELAY)
-				SOUND_GATE();
-		}
-		return true;
-	}
-
 	max_timer = aScrDisp->curLocData->numGateShutters;
-	for (i = 0; i < max_timer; i++) {
-		timer += aScrDisp->curLocData->GateShutters[i]->Quant();
-		SlowCDTRACK();
+	while (timer < max_timer) {
+		Uint64 step = aciGateStep < ACI_DOOR_DELAY ? ACI_DOOR_STEP_MS : ACI_GATE_STEP_MS;
+		if (SDL_GetTicks() < aciGateClock + step)
+			break;
+		aciGateClock += step;
+
+		if (aciGateStep++ < ACI_DOOR_DELAY) {
+			SlowCDTRACK();
+			if (aciGateStep == ACI_DOOR_DELAY)
+				SOUND_GATE();
+			continue;
+		}
+
+		timer = 0;
+		for (i = 0; i < max_timer; i++) {
+			timer += aScrDisp->curLocData->GateShutters[i]->Quant();
+			SlowCDTRACK();
+		}
+		moved = true;
 	}
 
-	i_put_scrfon(0, 0, XGR_MAXX, XGR_MAXY, aciGateFon);
+	if (moved) {
+		i_put_scrfon(0, 0, XGR_MAXX, XGR_MAXY, aciGateFon);
 
-	for (i = 0; i < max_timer; i++)
-		aScrDisp->curLocData->GateShutters[i]->Redraw();
+		for (i = 0; i < max_timer; i++)
+			aScrDisp->curLocData->GateShutters[i]->Redraw();
+	}
 
 	if (timer >= max_timer) {
 		for (i = 0; i < max_timer; i++)

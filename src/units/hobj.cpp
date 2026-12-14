@@ -2717,7 +2717,8 @@ bool WorldFilesReady(int world) {
 }
 
 const int PASSAGE_SHOW_TIME_MS = 1500;
-const int PASSAGE_FADE_TIME_MS = 500;
+// The time of a fade of the build with Asyncify: 50 steps, each a flip and a delay of 10 ms
+const int PASSAGE_FADE_TIME_MS = 1000;
 
 extern uvsVanger *Gamer;
 
