@@ -879,10 +879,8 @@ void LoadingRTO1::Init(int id) {
 	palTr->set(iscrPal, NULL, 0, 255, &Quit);
 
 	Quit = 1;
-	while (Quit) {
+	while (Quit)
 		palTr->quant();
-		SDL_Delay(10);
-	}
 	LoadingMessage(1);
 	diagenPrepare();
 	_MEM_STATISTIC_("AFTER LOADING RTO1 INIT -> ");
@@ -904,11 +902,6 @@ int LoadingRTO1::Quant(void) {
 void LoadingRTO1::Finit(void) {
 	ClearFlag(RTO_ALL_FLAGS);
 	_MEM_STATISTIC_("AFTER LOADING RTO1 FINIT -> ");
-}
-
-// EscaveOutRTO::Finit opens the files of the world in uvsCloseQuant
-bool EscaveOutRTO::Ready(void) {
-	return WorldFilesReady(CurrentWorld);
 }
 
 void EscaveOutRTO::Init(int id) {
@@ -942,6 +935,8 @@ void EscaveOutRTO::Finit(void) {
 #ifdef ISCREEN
 	iOutEscaveFinit();
 	aci_LocationQuantFinit();
+	// SAFETY: uvsCloseQuant opens the files of the world. They are in the file system, because
+	// the game ran in this world before the escave.
 	if (!iAbortGameFlag)
 		uvsCloseQuant();
 #endif
@@ -1074,6 +1069,13 @@ void LoadingRTO2::Init(int id) {
 	_MEM_STATISTIC_("AFTER LOADING RTO2 INIT -> ");
 }
 
+// The gate of an escave opens one step per browser frame, then the screen runs at its own rate
+static bool gateQuant(XRuntimeObject *object) {
+	bool opens = aciShowLocationQuant();
+	object->Timer = opens ? 0 : RTO_ISCREEN_TIMER;
+	return opens;
+}
+
 static bool locationFilesReady(void) {
 	aciLocationInfo *location =
 		aScrDisp->get_locdata(aScrDisp->get_locdata_id(aci_curLocationName));
@@ -1139,6 +1141,8 @@ int FirstEscaveRTO::Quant(void) {
 	// std::cout<<"FirstEscaveRTO::Quant"<<std::endl;
 
 #ifdef ISCREEN
+	if (gateQuant(this))
+		return 0;
 	int code = QuickStartGame ? 1 : iQuantSecond();
 	if (code) {
 		if (!iScrExitCode)
@@ -1171,6 +1175,7 @@ void GameQuantRTO::Init(int id) {
 }
 
 void GameQuantRTO::Finit() {
+	PassageReset();
 	XGR_Obj.clear_2d_surface();
 }
 
@@ -1256,7 +1261,8 @@ void EscaveRTO::Init(int id) {
 
 int EscaveRTO::Quant(void) {
 #ifdef ISCREEN
-
+	if (gateQuant(this))
+		return 0;
 	if (iQuantSecond()) {
 		if (!iScrExitCode)
 			return RTO_SHOW_IMAGE_ID;

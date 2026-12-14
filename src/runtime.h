@@ -150,7 +150,6 @@ struct EscaveRTO: BaseRTO {
 };
 
 struct EscaveOutRTO: BaseRTO {
-	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
 	virtual void Finit(void);

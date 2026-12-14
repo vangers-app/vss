@@ -7,9 +7,6 @@
 #include "multiplayer.h"
 #include "xcontainers.h"
 #include "xsocket.h"
-#ifdef EMSCRIPTEN
-#	include "html5.h"
-#endif
 
 #define DEFAULT_SERVER_PORT 2197
 
@@ -441,11 +438,7 @@ struct NetRndType {
 // (int)game_birth_time_offset) >> 8)
 
 #define START_TIMER(interval) Uint64 _end_time_ = SDL_GetTicks() + (interval);
-#ifdef EMSCRIPTEN
-#	define CHECK_TIMER() (html::emSleep() && (SDL_GetTicks() < _end_time_))
-#else
-#	define CHECK_TIMER() (SDL_GetTicks() < _end_time_)
-#endif
+#define CHECK_TIMER() (SDL_GetTicks() < _end_time_)
 #define IS_FUTURE(time) ((time) > SDL_GetTicks())
 #define IS_PAST(time) (SDL_GetTicks() > (time))
 

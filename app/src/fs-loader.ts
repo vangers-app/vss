@@ -17,6 +17,7 @@ const late = /^(thechain\/[^/]+\/|resource\/iscreen\/ldata\/l\d\/(?!buttons\/|bi
 const start = new RegExp("^(" + [
     "[^/]+$",
     "__mods/",
+    "savegame/",
     "resource/sound/effects/",
     "resource/iscreen/(?!ldata/l\\d/bitmap/)",
     "resource/actint/fonts/",

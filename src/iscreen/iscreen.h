@@ -949,6 +949,7 @@ void iFinitQuant(void);
 void i_change_res(void);
 
 void aciShowLocation(void);
+bool aciShowLocationQuant(void);
 
 void iOutEscaveInit(void);
 int iOutEscaveQuant(void);

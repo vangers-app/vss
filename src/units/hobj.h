@@ -519,6 +519,7 @@ struct PassageImageType {
 bool WorldFilesReady(int world);
 bool ChangeWorldReady(int world);
 bool PassageQuant(void);
+void PassageReset(void);
 
 extern int PassageBmpNum;
 extern int PassageBmpPrev;

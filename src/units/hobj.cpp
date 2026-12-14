@@ -2809,6 +2809,12 @@ bool PassageQuant(void) {
 	return true;
 }
 
+// The game can leave its runtime object in the frame that asks for a passage. The status of
+// the gamer asks again when the game returns.
+void PassageReset(void) {
+	PassageState = PASSAGE_NONE;
+}
+
 void ChangeWorld(int world, int flag) {
 	if (CurrentWorld == WORLD_KHOX)
 		scale_general *= 2.;

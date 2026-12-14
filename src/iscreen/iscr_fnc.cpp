@@ -1393,52 +1393,17 @@ void i_getpal(unsigned char *p) {
 	XGR_GetPal(p);
 }
 
+// No frame shows between the steps of a palette fade, so the palette takes its end state at once
 void i_slake_pal(unsigned char *p, int delta) {
-	int i, col, scale = 256;
-
-	unsigned char *buf = new unsigned char[768];
+	unsigned char buf[768] = {};
 
 	i_getpal(p);
-
-	while (scale > 0) {
-		for (i = 0; i < 768; i++) {
-			col = p[i];
-			buf[i] = (col * scale) >> 8;
-		}
-		XGR_SetPal(buf, 0, 255);
-
-		SDL_Delay(10);
-		scale -= delta;
-	}
-
-	memset(buf, 0, 768);
 	XGR_SetPal(buf, 0, 255);
 	XGR_Fill(0);
-
-	// XGR_Flush(0,0,XGR_MAXX,XGR_MAXY);
-	delete[] buf;
 }
 
 void i_evince_pal(unsigned char *p, int delta) {
-	int i, col, scale = 0;
-
-	unsigned char *buf = new unsigned char[768];
-
-	while (scale < 256) {
-		for (i = 0; i < 768; i++) {
-			col = p[i];
-			buf[i] = (col * scale) >> 8;
-		}
-		XGR_SetPal(buf, 0, 255);
-
-		SDL_Delay(10);
-		scale += delta;
-	}
-
 	XGR_SetPal(p, 0, 255);
-
-	// XGR_Flush(0,0,XGR_MAXX,XGR_MAXY);
-	delete[] buf;
 }
 
 void aci_setMatrixBorder(void) {
@@ -1826,15 +1791,20 @@ void aciShowScMatrix(void) {
 }
 
 #define ACI_DOOR_DELAY 10
+
+// The gate opening of aciShowLocation: -1 is no opening, a step below ACI_DOOR_DELAY is the
+// wait in front of the closed gate
+static int aciGateStep = -1;
+static Uint64 aciGateClock;
+static unsigned char *aciGateFon;
+
 void aciShowLocation(void) {
-	int i, timer, max_timer = 0;
+	int i, max_timer = 0;
 
 	//	  StopCDTRACK();
 	SlowCDTRACK();
 
 	_iSTORE_OFFS_;
-
-	unsigned char *fon_buf;
 
 	aciAutoSave();
 
@@ -1866,58 +1836,59 @@ void aciShowLocation(void) {
 			aScrDisp -> curLocData -> GateShutters[i] -> prepare(ACI_SHUTTER_OPEN);
 		}
 	*/
-	fon_buf = new unsigned char[XGR_MAXX * XGR_MAXY];
+	aciGateFon = new unsigned char[XGR_MAXX * XGR_MAXY];
 	aciML_D->quant();
 	aciML_D->flush(0);
-	i_get_scrfon(0, 0, XGR_MAXX, XGR_MAXY, fon_buf);
+	i_get_scrfon(0, 0, XGR_MAXX, XGR_MAXY, aciGateFon);
 
 	// TODO: stalkerg Створки сломаны тут!
 	for (i = 0; i < max_timer; i++)
 		aScrDisp->curLocData->GateShutters[i]->Redraw();
 
-	XGR_Flip();
-	// XGR_Flush(0,0,XGR_MAXX,XGR_MAXY);
-	// i_evince_pal(iscrPal,8);
-
-	Uint64 door_timer = CLOCK();
-	for (i = 0; i < ACI_DOOR_DELAY; i++) {
-		while (CLOCK() < door_timer + I_TIME_DELTA) {
-			xtClearMessageQueue();
-		}
-		SlowCDTRACK();
-		door_timer = CLOCK();
-	}
-
-	SOUND_GATE();
-
-	timer = 0;
-	while (timer < max_timer) {
-		timer = 0;
-		for (i = 0; i < max_timer; i++) {
-			timer += aScrDisp->curLocData->GateShutters[i]->Quant();
-			SlowCDTRACK();
-		}
-
-		i_put_scrfon(0, 0, XGR_MAXX, XGR_MAXY, fon_buf);
-
-		for (i = 0; i < max_timer; i++)
-			aScrDisp->curLocData->GateShutters[i]->Redraw();
-
-		// XGR_Flush(0,0,XGR_MAXX,XGR_MAXY);
-		XGR_Flip();
-
-		xtClearMessageQueue();
-	}
-
-	for (i = 0; i < max_timer; i++) {
-		aScrDisp->curLocData->GateShutters[i]->freeData();
-	}
-	delete[] fon_buf;
-
-	StopCDTRACK();
-	XGR_MouseShow();
+	aciGateStep = 0;
+	aciGateClock = CLOCK();
 
 	_iRESTORE_OFFS_;
+}
+
+// One step of the gate opening per frame. True means that the gate takes the frame.
+bool aciShowLocationQuant(void) {
+	int i, timer = 0, max_timer;
+
+	if (aciGateStep < 0)
+		return false;
+
+	if (aciGateStep < ACI_DOOR_DELAY) {
+		if (CLOCK() >= aciGateClock + I_TIME_DELTA) {
+			SlowCDTRACK();
+			aciGateClock = CLOCK();
+			if (++aciGateStep == ACI_DOOR_DELAY)
+				SOUND_GATE();
+		}
+		return true;
+	}
+
+	max_timer = aScrDisp->curLocData->numGateShutters;
+	for (i = 0; i < max_timer; i++) {
+		timer += aScrDisp->curLocData->GateShutters[i]->Quant();
+		SlowCDTRACK();
+	}
+
+	i_put_scrfon(0, 0, XGR_MAXX, XGR_MAXY, aciGateFon);
+
+	for (i = 0; i < max_timer; i++)
+		aScrDisp->curLocData->GateShutters[i]->Redraw();
+
+	if (timer >= max_timer) {
+		for (i = 0; i < max_timer; i++)
+			aScrDisp->curLocData->GateShutters[i]->freeData();
+		delete[] aciGateFon;
+
+		StopCDTRACK();
+		XGR_MouseShow();
+		aciGateStep = -1;
+	}
+	return true;
 }
 
 void aciOpenGate(void) {
