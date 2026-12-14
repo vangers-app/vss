@@ -930,11 +930,26 @@ int EscaveOutRTO::Quant(void) {
 #endif
 }
 
-void EscaveOutRTO::Finit(void) {
+// The loading message must be on the screen before uvsCloseQuant blocks the loop in Finit
+bool EscaveOutRTO::Finished(void) {
+	if (messageShown)
+		return true;
+	messageShown = true;
 	XGR_Obj.set_is_scaled_renderer(false);
 #ifdef ISCREEN
 	iOutEscaveFinit();
 	aci_LocationQuantFinit();
+	if (!iAbortGameFlag) {
+		LoadingMessage(1);
+		XGR_Flip();
+	}
+#endif
+	return false;
+}
+
+void EscaveOutRTO::Finit(void) {
+	messageShown = false;
+#ifdef ISCREEN
 	// SAFETY: uvsCloseQuant opens the files of the world. They are in the file system, because
 	// the game ran in this world before the escave.
 	if (!iAbortGameFlag)
@@ -982,10 +997,18 @@ void FirstEscaveOutRTO::Finit(void) {
 }
 
 bool LoadingRTO2::Ready(void) {
+	// The loading message must be on the screen before Init blocks the loop
+	if (!messageShown) {
+		messageShown = true;
+		LoadingMessage(1);
+		XGR_Flip();
+		return false;
+	}
 	return WorldFilesReady(CurrentWorld);
 }
 
 void LoadingRTO2::Init(int id) {
+	messageShown = false;
 #ifdef ISCREEN
 	FinishFirstShopPrepare(aciLoadLog);
 	aciLoadLog = 0;

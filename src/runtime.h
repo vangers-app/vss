@@ -77,6 +77,8 @@ struct LoadingRTO1: BaseRTO {
 };
 
 struct LoadingRTO2: BaseRTO {
+	bool messageShown = false;
+
 	virtual bool Ready(void);
 	virtual void Init(int id);
 	virtual int Quant(void);
@@ -150,8 +152,11 @@ struct EscaveRTO: BaseRTO {
 };
 
 struct EscaveOutRTO: BaseRTO {
+	bool messageShown = false;
+
 	virtual void Init(int id);
 	virtual int Quant(void);
+	virtual bool Finished(void);
 	virtual void Finit(void);
 
 	EscaveOutRTO(void) {

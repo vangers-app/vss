@@ -56,6 +56,11 @@ struct XRuntimeObject {
 	virtual bool Ready(void) {
 		return true;
 	}
+	// The loop calls Finished once per frame after the last Quant until it returns true, then it
+	// calls Finit. An object returns false to show a frame before its Finit blocks the loop.
+	virtual bool Finished(void) {
+		return true;
+	}
 	virtual void Init(int pID) {
 		std::cout << "Init pure virtual XRuntimeObject pID:" << pID << std::endl;
 	};

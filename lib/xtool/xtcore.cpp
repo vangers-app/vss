@@ -212,6 +212,8 @@ bool normal_loop() {
 		return true;
 	}
 
+	if (!XObj->Finished())
+		return true;
 	XObj->Finit();
 #ifdef _RTO_LOG_
 	xtRTO_Log < "\r\nChange RTO: " <= XObj->ID < " -> " <= xtLoopId < " frame -> " <= xtFrameCount;
