@@ -1143,8 +1143,6 @@ void FirstEscaveRTO::Init(int id) {
 	} else {
 		aci_LocationQuantPrepare();
 		aciShowLocation();
-		// A game that ended in an escave left the screens of that escave in the file system
-		sys_filesDropQuant("resource/iscreen/ldata/", locationFolder().c_str());
 	}
 #endif
 	_MEM_STATISTIC_("AFTER FIRST ESCAVE RTO INIT -> ");
@@ -1398,6 +1396,9 @@ void LoadingRTO3::Init(int id) {
 
 	aciFreeAll();
 #endif
+	// SAFETY: FreeAll deleted the map of the world, if one existed, and the escave closed its
+	// map before this object started, so the engine holds no open file of a late folder
+	sys_filesDropQuant("", "");
 
 	SetNext(RTO_SHOW_IMAGE_ID);
 	rtoSetNextID(RTO_SHOW_IMAGE_ID, RTO_MAIN_MENU_ID);
