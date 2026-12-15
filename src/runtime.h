@@ -139,6 +139,8 @@ struct FirstEscaveRTO: BaseRTO {
 
 struct EscaveRTO: BaseRTO {
 	bool prepared = false;
+	bool messageShown = false;
+	std::uint64_t feedClock = 0;
 
 	virtual bool Ready(void);
 	virtual void Init(int id);

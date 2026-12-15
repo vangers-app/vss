@@ -1268,14 +1268,25 @@ int GameQuantRTO::Quant(void) {
 	return ret;
 }
 
+#define ESCAVE_FEED_MESSAGE_MS 100
+
 // uvsPrepareQuant names the location, so it runs before the files wait
 bool EscaveRTO::Ready(void) {
 #ifdef ISCREEN
 	if (!prepared) {
 		prepared = true;
 		uvsPrepareQuant();
+		feedClock = SDL_GetTicks();
 	}
-	return locationFilesReady();
+	if (locationFilesReady())
+		return true;
+	// A short feed keeps the last frame of the game, a longer one shows the loading message
+	if (!messageShown && SDL_GetTicks() - feedClock >= ESCAVE_FEED_MESSAGE_MS) {
+		messageShown = true;
+		LoadingMessage(1);
+		XGR_Flip();
+	}
+	return false;
 #else
 	return true;
 #endif
@@ -1284,6 +1295,7 @@ bool EscaveRTO::Ready(void) {
 void EscaveRTO::Init(int id) {
 	XGR_Obj.set_is_scaled_renderer(true);
 	prepared = false;
+	messageShown = false;
 #ifdef ISCREEN
 	aci_LocationQuantPrepare();
 	aciShowLocation();
