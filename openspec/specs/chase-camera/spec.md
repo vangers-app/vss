@@ -100,6 +100,23 @@ While the chase camera is on, a constant mechos altitude SHALL NOT change the sc
 - **WHEN** 3D is on and the mechos altitude rises quickly during a jump
 - **THEN** the mechos moves up on screen and returns to its screen point within 3 s after the altitude stops changing
 
+### Requirement: Camera distance follows the zoom level
+While the chase camera is on, the camera distance SHALL equal the tunable camera distance multiplied by the zoom level of the native camera, both while 3D is on and while 3D is off. The zoom level SHALL be 1 at the default zoom of the native camera. The zoom-in key (`=`), the zoom-out key (`-`), the standard-zoom key (`0`) and the zoom buttons of the mobile controls SHALL change this one zoom level with the step and the limits of the native camera. The game SHALL save the zoom level and SHALL use it for both cameras. A changed zoom level SHALL apply from the next camera update, without easing.
+
+In the HD screen mode (screen width 1280) the zoom level goes from 0.8 to 2.4. With the camera distance 700 the distance goes from 560 to 1680, one key step changes it by 7, and the standard-zoom key sets it to 1120.
+
+#### Scenario: Zoom in to the limit
+- **WHEN** the chase camera is on in the HD screen mode and the player holds `=` until the view stops changing
+- **THEN** the camera distance is 0.8 of the tunable camera distance
+
+#### Scenario: Zoom out to the limit
+- **WHEN** the chase camera is on in the HD screen mode and the player holds `-` until the view stops changing
+- **THEN** the camera distance is 2.4 of the tunable camera distance
+
+#### Scenario: Zoom level is shared
+- **WHEN** the player changes the zoom while the chase camera is on and then switches the chase camera off
+- **THEN** the native camera uses the changed zoom level
+
 ### Requirement: Native shake stays visible
 While the chase camera is on, the native camera vibration SHALL shift the view by the same map distance as with the native camera, and a native camera turn impulse SHALL rotate the view and then decay with the heading time constant.
 

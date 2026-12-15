@@ -3941,6 +3941,7 @@ void camera_quant(int X, int Y, int Z, int Turn, double V_abs) {
 					  .prop("use3d", vMap->__use_external_renderer)
 					  .prop("chase", camera_chase_enable)
 					  .prop("z", TurnSecX)
+					  .prop("zoom", (int)round(camera_zmin * XGR_Obj.get_screen_scale_x()))
 					  .send();
 	camera_turn_kick = 0;
 

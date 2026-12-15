@@ -90,6 +90,7 @@ export interface VssCameraQuant {
     use3d: boolean,
     chase: number,
     z?: number,
+    zoom: number,
 }
 export interface VssCameraQuantResult {
     turnAngle?: number;

@@ -51,7 +51,7 @@ function cameraQuant(payload: VssCameraQuant): void | VssCameraQuantResult {
         ysize: payload.ysize,
     }, {
         tilt: (window as any).chaseCameraTilt,
-        distance: (window as any).chaseCameraDistance,
+        distance: (window as any).chaseCameraDistance * payload.zoom / payload.xsize,
         screenOffset: (window as any).chaseCameraScreenOffset,
         headingTau: (window as any).chaseCameraHeadingTau,
         swingTau: (window as any).chaseCameraSwingTau,
